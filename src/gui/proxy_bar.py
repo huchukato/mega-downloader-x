@@ -51,11 +51,11 @@ class _MetricCard(QFrame):
         v.setSpacing(1)
 
         self._label = QLabel(t(label_key).upper())
-        self._label.setFont(QFont("Segoe UI", 7))
+        self._label.setFont(_style.ui_font(7))
         v.addWidget(self._label)
 
         self._value = QLabel("—")
-        fv = QFont("Consolas", 11)
+        fv = _style.mono_font(11)
         fv.setWeight(QFont.Weight.Medium)
         self._value.setFont(fv)
         v.addWidget(self._value)
@@ -97,7 +97,7 @@ class ProxyBar(QWidget):
         layout.setSpacing(3)
 
         self._micro = QLabel(t("proxy_bar.micro"))
-        self._micro.setFont(QFont("Segoe UI", 8))
+        self._micro.setFont(_style.ui_font(8))
         layout.addWidget(self._micro)
 
         cards_grid = QGridLayout()

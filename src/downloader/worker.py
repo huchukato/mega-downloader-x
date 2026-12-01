@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -14,11 +15,13 @@ from PyQt6.QtCore import QThread, pyqtSignal
 from src.core.config import (
     DOWNLOAD_CYCLES,
     MAX_ATTEMPTS_PER_FILE,
+    MIN_FREE_DISK_MARGIN_BYTES,
     OUTPUT_DIR,
     PARALLEL_CONNECTIONS_PER_FILE,
+    STAGING_DIR,
 )
 from src.core import telemetry
-from src.core.disk import InsufficientDiskSpaceError
+from src.core.disk import InsufficientDiskSpaceError, free_space_bytes
 from src.core.errors import error_payload, format_it
 from src.core.file_naming import (
     final_output_dir,
@@ -128,7 +131,12 @@ class DownloadWorker(QThread):
         self.proxy_pool = proxy_pool
         self.session_state = session_state
         # Cartella radice dei download scelta dall'utente (None = default config).
-        self._output_root: Path = output_root or OUTPUT_DIR
+        # _final_root e' la destinazione vera dell'utente; _output_root e' la
+        # radice delle cartelle di lavoro e puo' essere reindirizzata allo
+        # staging locale da _maybe_enable_staging (download su NAS/USB).
+        self._final_root: Path = output_root or OUTPUT_DIR
+        self._output_root: Path = self._final_root
+        self._staged = False
         self._local_cancelled = False
         self._effective_state = _EffectiveSessionState(session_state, self)
         # Ultimo errore osservato fra i tentativi: serve a dare un motivo
@@ -216,6 +224,73 @@ class DownloadWorker(QThread):
     def is_local_cancelled(self) -> bool:
         return self._local_cancelled
 
+    def _maybe_enable_staging(self, file_size: int) -> None:
+        """Reindirizza la radice di lavoro su disco locale (staging) se la
+        destinazione e' un volume diverso (NAS, USB) e c'e' spazio per il file.
+
+        Su SMB i .part e i sidecar generano EBUSY e metadati spazzatura
+        (`.smbdelete*`, `._*`): scaricando in locale si scrive solo il file
+        finale sulla destinazione, via shutil.move nel tidy. Se il disco
+        locale non ha spazio (es. l'HD esterno e' stato scelto per questo)
+        resta la modalita' diretta. I job-cartella non si staged: il loro
+        albero va scritto diretto sulla destinazione.
+        """
+        if self._folder_job is not None or self._staged:
+            return
+        # Confronta i dispositivi dei primi antenati ESISTENTI: sia la
+        # destinazione sia STAGING_DIR possono non esistere ancora.
+        def _st_dev(path: Path) -> int | None:
+            p = Path(path)
+            while not p.exists():
+                parent = p.parent
+                if parent == p:
+                    return None
+                p = parent
+            try:
+                return os.stat(p).st_dev
+            except OSError:
+                return None
+
+        final_dev = _st_dev(self._final_root)
+        stage_dev = _st_dev(STAGING_DIR)
+        if final_dev is not None and final_dev == stage_dev:
+            return
+        try:
+            STAGING_DIR.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            log.warning("[file %d] staging non creabile (%s), download diretto", self.file_id, exc)
+            return
+        if free_space_bytes(STAGING_DIR) < file_size + MIN_FREE_DISK_MARGIN_BYTES:
+            log.info(
+                "[file %d] staging locale senza spazio per %d B, download diretto",
+                self.file_id, file_size,
+            )
+            return
+        staged_base = STAGING_DIR / self._current_base_dir.name
+        if staged_base.exists():
+            # Residuo di una run precedente: e' la nostra cartella di lavoro,
+            # la riusiamo cosi' il resume trova il .part. La vecchia base
+            # hash-based sulla destinazione resta vuota: la rimuovo.
+            try:
+                self._current_base_dir.rmdir()
+            except OSError:
+                pass
+            self._current_base_dir = staged_base
+        else:
+            if self._current_base_dir.exists():
+                try:
+                    shutil.move(str(self._current_base_dir), str(staged_base))
+                except OSError as exc:
+                    log.warning(
+                        "[file %d] spostamento in staging fallito (%s): %s",
+                        self.file_id, exc,
+                    )
+                    return
+            self._current_base_dir = staged_base
+        self._output_root = STAGING_DIR
+        self._staged = True
+        log.info("[file %d] staging locale attivo: %s", self.file_id, self._current_base_dir)
+
     def run(self) -> None:
         # Includo file_id nel path per consentire download duplicati dello
         # stesso URL in cartelle distinte (utile per copie ridondanti / test
@@ -252,6 +327,7 @@ class DownloadWorker(QThread):
                     "[file %d] tutti i %d cicli completati. Output: %s",
                     self.file_id, DOWNLOAD_CYCLES, self._current_base_dir.resolve(),
                 )
+                self._tidy_completed_output()
                 self._emit_completed_info()
                 self.all_done.emit(self.file_id)
             finally:
@@ -285,9 +361,27 @@ class DownloadWorker(QThread):
                     # in fase di espansione), niente rinomina da fare.
                     self.file_resolved.emit(self.file_id, fn, fs, str(fp))
                     return
+                # Prima del rename: se la destinazione e' un volume remoto e
+                # il disco locale ha spazio, la radice di lavoro passa in
+                # staging e new_base viene calcolata li' (self._output_root
+                # e' gia' stato reindirizzato).
+                self._maybe_enable_staging(int(fs))
                 # Tenta rinomina cartella base da hash-based a nome-file.
                 new_base = final_output_dir(fn, self.file_id, self._output_root)
                 if new_base != self._current_base_dir:
+                    if new_base.exists() and self._staged:
+                        # Su staging una cartella gia' esistente e' il residuo
+                        # della nostra run precedente: la riusiamo per il
+                        # resume invece di saltarla come collisione.
+                        try:
+                            self._current_base_dir.rmdir()
+                        except OSError:
+                            pass
+                        self._current_base_dir = new_base
+                        self.file_resolved.emit(
+                            self.file_id, fn, fs, str(self._final_root / fn)
+                        )
+                        return
                     if new_base.exists():
                         log.warning(
                             "[file %d] cartella destinazione già esistente: %s. "
@@ -306,7 +400,10 @@ class DownloadWorker(QThread):
                                 "[file %d] rinomina cartella fallita (%s → %s): %s",
                                 self.file_id, self._current_base_dir, new_base, exc,
                             )
-                self.file_resolved.emit(self.file_id, fn, fs, str(fp))
+                self.file_resolved.emit(
+                    self.file_id, fn, fs,
+                    str(self._final_root / fn) if self._staged else str(fp),
+                )
 
         # Resume: se il ciclo era gia' completato (run precedente / crash recovery)
         # salta e segnala completato. Un ciclo e' completato SOLO se esiste il
@@ -586,6 +683,89 @@ class DownloadWorker(QThread):
         )
         self._last_error_detail = (code, params)
         self.failed_detail.emit(self.file_id, cycle, code, params)
+
+    @staticmethod
+    def _is_temp_artifact(p: Path) -> bool:
+        # File di lavoro nati durante il download: .part + resume, sidecar
+        # progresso, prefisso temporaneo del client seriale.
+        n = p.name
+        return (
+            n.endswith(".part")
+            or ".progress.json" in n
+            or n.startswith("megapy_")
+            # Metadati che macOS piazza sui volumi di rete: file AppleDouble,
+            # .DS_Store e i segnaposto `.smbdelete*` delle delete in sospeso.
+            or n.startswith("._")
+            or n == ".DS_Store"
+            or n.startswith(".smbdelete")
+        )
+
+    def _tidy_completed_output(self) -> None:
+        """Sposta il file finale dalla struttura di lavoro
+        (`<base>/ciclo_N/`) alla radice di output e pota le cartelle vuote.
+
+        Best-effort: se lo spostamento fallisce (permessi, nome occupato)
+        la struttura resta com'e' — il file e' completo e leggibile al suo
+        posto. I job-cartella NON si toccano: la' l'albero di cartelle e'
+        voluto. Con DOWNLOAD_CYCLES > 1 ogni ciclo ha un file con lo STESSO
+        nome: spostarli tutti in root creerebbe collisioni, quindi se nella
+        struttura resta piu' di un file finale non si muove niente.
+        """
+        if self._folder_job is not None or self._last_final_path is None:
+            return
+        try:
+            finals = [
+                f
+                for ciclo_dir in self._current_base_dir.glob("ciclo_*")
+                for f in ciclo_dir.iterdir()
+                if f.is_file() and not self._is_temp_artifact(f)
+            ]
+        except OSError:
+            return
+        if len(finals) != 1:
+            return
+        src = finals[0]
+        # Dedup del nome in root: mai sovrascrivere un file esistente.
+        # _final_root e' la destinazione vera dell'utente; con staging attivo
+        # e' un volume diverso e serve uno spostamento cross-device.
+        target = self._final_root / src.name
+        n = 1
+        while target.exists():
+            target = self._final_root / f"{src.stem} ({n}){src.suffix}"
+            n += 1
+        try:
+            # Con staging la destinazione potrebbe non esistere ancora: sul
+            # volume remoto non e' mai stato scritto nulla.
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src), str(target))
+        except OSError as exc:
+            log.warning(
+                "[file %d] impossibile spostare il file in %s: %s",
+                self.file_id, target, exc,
+            )
+            return
+        self._last_final_path = target
+        log.info("[file %d] file spostato in %s", self.file_id, target)
+        # Pota: prima i residui dentro ciclo_N (sidecar .part rimasti su
+        # filesystem di rete dove l'unlink e' fallito in silenzio), poi le
+        # cartelle se sono vuote — rmdir su non-vuota fallisce e si ignora.
+        for ciclo_dir in self._current_base_dir.glob("ciclo_*"):
+            try:
+                for p in ciclo_dir.iterdir():
+                    if self._is_temp_artifact(p):
+                        p.unlink(missing_ok=True)
+                ciclo_dir.rmdir()
+            except OSError:
+                pass
+        try:
+            self._current_base_dir.rmdir()
+        except OSError:
+            pass
+        if self._staged:
+            try:
+                STAGING_DIR.rmdir()
+            except OSError:
+                pass
 
     def _emit_completed_info(self) -> None:
         # Metadati per lo storico download. Best-effort: se il path non e'

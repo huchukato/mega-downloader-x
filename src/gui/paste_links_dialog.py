@@ -7,12 +7,15 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeyEvent
+from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
+    QPushButton,
     QRadioButton,
     QTextEdit,
     QVBoxLayout,
@@ -118,6 +121,22 @@ class PasteLinksDialog(QDialog):
             pos_row.addStretch(1)
             layout.addLayout(pos_row)
 
+        # Destinazione della sola aggiunta: vuoto = cartella predefinita.
+        # Vale per tutti i link accettati in questo dialog (file e cartelle).
+        dir_row = QHBoxLayout()
+        dir_row.setSpacing(6)
+        dir_lbl = QLabel(t("paste.download_to_label"))
+        dir_lbl.setStyleSheet("font-size: 9pt;")
+        dir_row.addWidget(dir_lbl)
+        self.dir_edit = QLineEdit()
+        self.dir_edit.setPlaceholderText(t("paste.download_to_placeholder"))
+        dir_row.addWidget(self.dir_edit, 1)
+        browse_btn = QPushButton(t("paste.download_to_browse"))
+        browse_btn.setFixedHeight(24)
+        browse_btn.clicked.connect(self._on_browse_dir)
+        dir_row.addWidget(browse_btn)
+        layout.addLayout(dir_row)
+
         # Bottoni: Annulla / Aggiungi N.
         self.buttons = QDialogButtonBox()
         self.cancel_btn = self.buttons.addButton(
@@ -128,10 +147,13 @@ class PasteLinksDialog(QDialog):
         )
         # Marca il bottone primario per il selettore QSS dedicato.
         self.add_btn.setProperty("primary", "true")
-        self.add_btn.setDefault(False)
+        self.add_btn.setDefault(True)
         self.add_btn.setAutoDefault(False)
         self.cancel_btn.setDefault(False)
         self.cancel_btn.setAutoDefault(False)
+        # Su macOS "Ctrl+Return" e' la scorciatoia standard di conferma (⌘⏎):
+        # senza default button e senza shortcut il tasto non faceva nulla.
+        QShortcut(QKeySequence("Ctrl+Return"), self, activated=self._on_accept)
         self.buttons.accepted.connect(self._on_accept)
         self.buttons.rejected.connect(self.reject)
         layout.addWidget(self.buttons)
@@ -186,12 +208,25 @@ class PasteLinksDialog(QDialog):
 
     def _on_accept(self) -> None:
         valid_new, _, _ = self._parse_current()
+        if not valid_new:
+            return
         self._accepted = valid_new
         self.accept()
 
     def accepted_links(self) -> list[str]:
         # Lista filtrata: validi e (se non allow_duplicates) non duplicati.
         return list(self._accepted)
+
+    def _on_browse_dir(self) -> None:
+        path = QFileDialog.getExistingDirectory(
+            self, t("paste.download_to_label"), self.dir_edit.text()
+        )
+        if path:
+            self.dir_edit.setText(path)
+
+    def selected_output_dir(self) -> str:
+        """Cartella di destinazione scelta per questo batch: "" = Auto."""
+        return self.dir_edit.text().strip()
 
     def selected_position(self) -> str:
         """Dove mettere i link: `POSITION_TOP` o `POSITION_BOTTOM`.

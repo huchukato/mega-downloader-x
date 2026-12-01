@@ -93,9 +93,9 @@ def test_preferenza_riduzione_non_sovrascrive_le_altre(tmp_path, monkeypatch):
     """`_save_pref` rilegge e fonde: salvare la nuova chiave non deve
     cancellare il resto del file."""
     monkeypatch.setattr(preferences, "_PREFS_PATH", tmp_path / "preferences.json")
-    preferences.save_dark_theme(True)
+    preferences.save_theme("dark")
     preferences.save_minimize_target(MINIMIZE_TRAY)
-    assert preferences.load_dark_theme() is True
+    assert preferences.load_theme() == "dark"
     assert preferences.load_minimize_target() == MINIMIZE_TRAY
 
 

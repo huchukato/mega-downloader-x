@@ -196,6 +196,9 @@ class LinkPanel(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._links: list[str] = []
+        # Cartella di destinazione scelta nel dialog per i link correnti:
+        # url -> path. Vuota = tutto in automatico (cartella predefinita).
+        self._link_dirs: dict[str, str] = {}
         self._build_ui()
         self._refresh_counter()
 
@@ -258,6 +261,10 @@ class LinkPanel(QWidget):
         new_list = confirm_already_downloaded(new_list, self)
         if new_list is None:
             return  # utente ha annullato: lista corrente invariata
+        # La scelta "Download to" del dialog vale per TUTTA la lista (il
+        # dialog e' anche l'editor): vuota = si torna all'automatico.
+        out_dir = dlg.selected_output_dir()
+        self._link_dirs = {u: out_dir for u in new_list} if out_dir else {}
         if new_list == self._links:
             return
         self._links = new_list
@@ -322,6 +329,7 @@ class LinkPanel(QWidget):
         if not self._links:
             return
         self._links.clear()
+        self._link_dirs.clear()
         self._refresh_counter()
         self.links_count_changed.emit(0)
 
@@ -356,9 +364,15 @@ class LinkPanel(QWidget):
     def get_links(self) -> list[str]:
         return list(self._links)
 
+    def link_output_dirs(self) -> dict[str, str]:
+        """url -> cartella di destinazione scelta nel dialog (solo le
+        personalizzate; l'assenza di una chiave = automatico)."""
+        return dict(self._link_dirs)
+
     def set_links(self, links: list[str]) -> None:
         """Rimpiazza la lista link (usato dal ripristino sessione all'avvio)."""
         self._links = list(links)
+        self._link_dirs.clear()
         self._refresh_counter()
         self.links_count_changed.emit(len(self._links))
 

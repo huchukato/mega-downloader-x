@@ -1,9 +1,10 @@
 # Costanti globali dell'applicazione.
 import os
 import sys
+import tempfile
 from pathlib import Path
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 APP_LICENSE = "MIT"
 
 # Repository GitHub usato dal controllo aggiornamenti (scheda Info).
@@ -73,6 +74,14 @@ DATA_DIR = _default_data_dir() if _IS_FROZEN else _PROJECT_ROOT
 # scelto una cartella personalizzata dalla GUI (preferenza `download_dir`, che
 # l'orchestrator propaga ai worker): vedi gui/preferences.py e downloader/worker.py.
 OUTPUT_DIR = DATA_DIR / "downloads"
+
+# Staging dei download su disco locale (temp del sistema): se la cartella di
+# destinazione e' un volume diverso (NAS, USB) e c'e' spazio sufficiente, il
+# worker scarica qui dentro e a fine job sposta solo il file finale. Evita di
+# scrivere .part e sidecar sul filesystem di rete (SMB restituisce EBUSY).
+# tempfile.gettempdir() e' sempre un disco locale e non finisce nel repo in
+# fase di sviluppo.
+STAGING_DIR = Path(tempfile.gettempdir()) / "MegaDownloaderX"
 
 # Margine di sicurezza (byte) da lasciare libero sul disco: prima di iniziare un
 # download verifichiamo che ci sia spazio per l'intero file PIÙ questo margine,

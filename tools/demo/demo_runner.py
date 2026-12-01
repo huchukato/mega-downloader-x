@@ -86,11 +86,12 @@
 # - ControlsBar.language_combo                     — QComboBox pubblico dentro il popup
 #                                                     Impostazioni; .showPopup()/.hidePopup()
 #                                                     per il "sub-menu" Lingua del tour
-# - ControlsBar.theme_btn                          — QPushButton pubblico, .click() per il
-#                                                     toggle tema del tour (non e' un menu:
-#                                                     e' un pulsante, come da Contratto)
-#   (_settings_menu/language_combo/theme_btn sono verificati dal dry-run costruendo una
-#   ControlsBar() autonoma — headless, sicura: nessuna rete nel suo __init__)
+# - ControlsBar.theme_combo                        — QComboBox pubblico nel popup
+#                                                     Impostazioni; setCurrentIndex()
+#                                                     per il "sub-menu" Tema del tour
+#   (_settings_menu/language_combo/theme_combo sono verificati dal dry-run
+#   costruendo una ControlsBar() autonoma — headless, sicura: nessuna rete nel
+#   suo __init__)
 # - LinkPanel.open_paste_dialog()                  — apre il dialogo "Incolla link Mega"
 #                                                     (usato TRE volte dal tour: vuoto per
 #                                                     mostrare l'interfaccia pulita, compilato
@@ -235,7 +236,7 @@
 # - che i job passino DAVVERO per RUNNING/COMPLETED/ABANDONED con questi nomi
 #   esatti (STATUS_* import OK non garantisce che jobs_iter() li usi ancora
 #   cosi' — e' un comportamento, non una firma);
-# - che ControlsBar._settings_menu/language_combo/theme_btn e i dialoghi Info/
+# - che ControlsBar._settings_menu/language_combo/theme_combo e i dialoghi Info/
 #   Sperimentale/Incolla si aprano/chiudano visivamente come atteso;
 # - che confirm_already_downloaded() assegni ancora i tre ButtonRole giusti
 #   (vedi sopra) e che, al ri-tentativo del passo 15, scatti DAVVERO due
@@ -495,7 +496,7 @@ def run_dry_run() -> int:
             from PyQt6.QtWidgets import QApplication
             app = QApplication.instance() or QApplication([sys.argv[0]])
             cb = ControlsBar()
-            for attr in ("_settings_menu", "language_combo", "theme_btn"):
+            for attr in ("_settings_menu", "language_combo", "theme_combo"):
                 if not hasattr(cb, attr):
                     errors.append(f"runner rotto: ControlsBar().{attr} non esiste piu'")
                 else:
@@ -1233,7 +1234,9 @@ class DemoDriver:
     def _tour_step_theme(self) -> None:
         if self._finished:
             return
-        self.window.controls.theme_btn.click()
+        combo = self.window.controls.theme_combo
+        nxt = {"auto": "dark", "dark": "light", "light": "auto"}[combo.currentData()]
+        combo.setCurrentIndex(combo.findData(nxt))
         self.log_event("theme_toggled")
         self._maybe_capture("05-menu-tema", self.window, self._tour_step_info)
 

@@ -359,6 +359,10 @@ class DownloadOrchestrator(QObject):
         # Cartella radice dei download scelta dall'utente (None = default config).
         # Propagata a ogni worker.
         self.output_root: Path | None = None
+        # Eccezioni per singolo job scelte nel dialog "Aggiungi link"
+        # ("Download to"): file_id -> cartella. Chi non e' mappato usa
+        # output_root.
+        self._job_dirs: dict[int, Path] = {}
         # Timer che pubblica periodicamente la size del pool. Non attivato in
         # __init__/start(): viene avviato in _on_setup_ok dopo il primo
         # add_many, altrimenti emetterebbe 0 a ripetizione durante il setup.
@@ -400,6 +404,7 @@ class DownloadOrchestrator(QObject):
         speed_admission_bps: int | None = None,
         link_capacity_mbit: float | None = None,
         output_root: Path | None = None,
+        link_output_dirs: dict[str, Path] | None = None,
     ) -> None:
         if concurrency is not None:
             self.max_concurrent = max(1, int(concurrency))
@@ -551,6 +556,13 @@ class DownloadOrchestrator(QObject):
         self._workers_spawned = False
         self._setup_failed = False
         self._pending_jobs = [(self._allocate_file_id(), u) for u in links]
+        self._job_dirs = {}
+        if link_output_dirs:
+            wanted = {u: Path(d) for u, d in link_output_dirs.items()}
+            for fid, u in self._pending_jobs:
+                d = wanted.get(u)
+                if d is not None:
+                    self._job_dirs[fid] = d
         # F3/F4: passa il cap e i parametri speed test al thread di setup.
         # use_speed_test copre sia speed_selection (throughput+N5) sia
         # speed_admission disaccoppiato (solo ammissione, score+N normale).
@@ -744,7 +756,7 @@ class DownloadOrchestrator(QObject):
             chunk_size_bytes=self.chunk_size_bytes,
             connections_per_file=self.connections_per_file,
             segment_max_duration_s=self.segment_max_duration_s,
-            output_root=self.output_root,
+            output_root=self._job_dirs.get(file_id) or self.output_root,
         )
         worker.setObjectName(f"Worker-{file_id}")
         worker.progress.connect(self.progress)
@@ -913,7 +925,12 @@ class DownloadOrchestrator(QObject):
         if not self._cache_save_timer.isActive():
             self._cache_save_timer.start()
 
-    def add_jobs(self, links: list[str], at_top: bool = False) -> list[int]:
+    def add_jobs(
+        self,
+        links: list[str],
+        at_top: bool = False,
+        output_dirs: dict[str, Path] | None = None,
+    ) -> list[int]:
         """Aggiunge link a una sessione GIA' avviata, senza rifare la raccolta
         dei proxy e senza toccare i download in corso.
 
@@ -937,6 +954,12 @@ class DownloadOrchestrator(QObject):
             log.warning("add_jobs senza proxy validi: rifiutato")
             return []
         entries = [(self._allocate_file_id(), url) for url in links]
+        if output_dirs:
+            wanted = {u: Path(d) for u, d in output_dirs.items()}
+            for fid, u in entries:
+                d = wanted.get(u)
+                if d is not None:
+                    self._job_dirs[fid] = d
         self._reactivate_session()
         target = self._queue if self._workers_spawned else self._pending_jobs
         if at_top:
@@ -958,6 +981,11 @@ class DownloadOrchestrator(QObject):
         # No-op finche' i worker non sono partiti: ci pensera' _spawn_workers.
         self._fill_slots()
         return [fid for fid, _ in entries]
+
+    def output_root_for(self, file_id: int) -> Path | None:
+        """Cartella di destinazione effettiva di un job: la sua eventuale
+        eccezione "Download to" oppure la radice di sessione."""
+        return self._job_dirs.get(file_id) or self.output_root
 
     def restart_job(self, file_id: int, url: str) -> bool:
         """Riavvia un singolo job (già in stato terminato). Ritorna False se

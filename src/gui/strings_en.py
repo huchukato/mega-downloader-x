@@ -50,9 +50,6 @@ STRINGS: dict[str, str | dict[str, str]] = {
         "speed). Off by default.\n"
         "Cannot be changed during a download session."
     ),
-    "controls.theme_tooltip_to_dark": "Switch to the dark theme",
-    "controls.theme_tooltip_to_light": "Switch to the light theme",
-
     # ---- controls bar: download folder --------------------------------------
     "controls.download_dir_default": "Default",
     "controls.download_dir_tooltip_default": (
@@ -69,6 +66,7 @@ STRINGS: dict[str, str | dict[str, str]] = {
     "controls.row_download_dir": "Download folder:",
     "controls.row_minimize": "On minimize:",
     "controls.row_language": "Language:",
+    "controls.row_theme": "Theme:",
     "controls.row_maintenance": "Maintenance:",
 
     # ---- controls bar: maintenance -------------------------------------------
@@ -104,6 +102,11 @@ STRINGS: dict[str, str | dict[str, str]] = {
         "Interface language.\n"
         "Automatic: follows the system language."
     ),
+
+    # ---- controls bar: theme selector ----------------------------------------
+    "controls.theme_auto": "Automatic (system)",
+    "controls.theme_light": "Light",
+    "controls.theme_dark": "Dark",
 
     # ---- "new version available" banner --------------------------------------
     "update_banner.available": "Version {version} is available.",
@@ -196,6 +199,9 @@ STRINGS: dict[str, str | dict[str, str]] = {
         "They jump ahead of the links already waiting. Downloads already "
         "under way are not interrupted."
     ),
+    "paste.download_to_label": "Download to",
+    "paste.download_to_placeholder": "Automatic (default folder)",
+    "paste.download_to_browse": "Browse…",
 
     # ---- shared formatting helpers ---------------------------------------------
     "format.session_completed": "(completed)",
@@ -392,6 +398,7 @@ STRINGS: dict[str, str | dict[str, str]] = {
     "jobs_panel.action_open_folder": "Open folder",
     "jobs_panel.action_restart": "Restart download",
     "jobs_panel.action_copy_url": "Copy URL",
+    "jobs_panel.action_delete_folder": "Delete folder",
     "jobs_panel.open_folder_button": "Open folder",
     "jobs_panel.terminal_stats": "{speed} · {volume} · {duration}",
     "jobs_panel.avg_speed": "avg {value}",

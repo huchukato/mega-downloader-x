@@ -126,11 +126,11 @@ class StatsPanel(QWidget):
         header_row.addWidget(self._toggle_btn)
 
         self._title_lbl = QLabel(t("stats_panel.title"))
-        self._title_lbl.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+        self._title_lbl.setFont(_style.ui_font(9, QFont.Weight.Bold))
         header_row.addWidget(self._title_lbl)
 
         self._summary_lbl = QLabel("—")
-        self._summary_lbl.setFont(QFont("Segoe UI", 9))
+        self._summary_lbl.setFont(_style.ui_font(9))
         header_row.addWidget(self._summary_lbl, 1)
 
         self._copy_btn = QPushButton(t("stats_panel.copy_button"))
@@ -147,14 +147,14 @@ class StatsPanel(QWidget):
         body_vl.setContentsMargins(0, 4, 0, 0)
 
         self._session_lbl = QLabel(t("stats_panel.session_placeholder"))
-        self._session_lbl.setFont(QFont("Segoe UI", 10))
+        self._session_lbl.setFont(_style.ui_font(10))
         body_vl.addWidget(self._session_lbl)
 
         self._volume_lbl = QLabel(t("stats_panel.volume", value="—"))
         body_vl.addWidget(self._volume_lbl)
 
         self._speed_hdr = QLabel(t("stats_panel.speed_header"))
-        self._speed_hdr.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+        self._speed_hdr.setFont(_style.ui_font(9, QFont.Weight.Bold))
         body_vl.addWidget(self._speed_hdr)
 
         speed_cols = QHBoxLayout()
@@ -163,20 +163,20 @@ class StatsPanel(QWidget):
         left = QVBoxLayout()
         left.setSpacing(1)
         self._throughput_lbl = QLabel(t("stats_panel.throughput", value="—"))
-        self._throughput_lbl.setFont(QFont("Consolas", 9))
+        self._throughput_lbl.setFont(_style.mono_font(9))
         left.addWidget(self._throughput_lbl)
         self._avg_dl_lbl = QLabel(t("stats_panel.avg_per_download", value="—"))
-        self._avg_dl_lbl.setFont(QFont("Consolas", 9))
+        self._avg_dl_lbl.setFont(_style.mono_font(9))
         left.addWidget(self._avg_dl_lbl)
         speed_cols.addLayout(left, 1)
 
         right = QVBoxLayout()
         right.setSpacing(1)
         self._peak_lbl = QLabel(t("stats_panel.peak", value="—"))
-        self._peak_lbl.setFont(QFont("Consolas", 9))
+        self._peak_lbl.setFont(_style.mono_font(9))
         right.addWidget(self._peak_lbl)
         self._min_lbl = QLabel(t("stats_panel.minimum", value="—"))
-        self._min_lbl.setFont(QFont("Consolas", 9))
+        self._min_lbl.setFont(_style.mono_font(9))
         right.addWidget(self._min_lbl)
         speed_cols.addLayout(right, 1)
 
@@ -188,12 +188,12 @@ class StatsPanel(QWidget):
         body_vl.addWidget(self._rate_lbl)
 
         self._detail_hdr = QLabel(t("stats_panel.detail_header"))
-        self._detail_hdr.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+        self._detail_hdr.setFont(_style.ui_font(9, QFont.Weight.Bold))
         body_vl.addWidget(self._detail_hdr)
 
         self._detail_text = QPlainTextEdit()
         self._detail_text.setReadOnly(True)
-        self._detail_text.setFont(QFont("Consolas", 9))
+        self._detail_text.setFont(_style.mono_font(9))
         self._detail_text.setMaximumHeight(120)
         self._detail_text.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         body_vl.addWidget(self._detail_text)

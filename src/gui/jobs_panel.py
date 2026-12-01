@@ -22,11 +22,14 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import QAction, QColor, QDesktopServices, QFont
 from PyQt6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QButtonGroup,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QListWidget,
+    QListWidgetItem,
     QMenu,
     QProgressBar,
     QPushButton,
@@ -231,19 +234,19 @@ class _JobCard(QFrame):
 
         # Nome file / URL (stretch): eliso a destra per non forzare larghezza.
         self._name_lbl = _ElidedLabel(Qt.TextElideMode.ElideRight)
-        self._name_lbl.setFont(QFont("Segoe UI", 10))
+        self._name_lbl.setFont(_style.ui_font(10))
         self._name_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
         top.addWidget(self._name_lbl, 1)
 
         # Velocita'.
         self._speed_lbl = QLabel()
-        sf = QFont("Consolas", 9)
+        sf = _style.mono_font(9)
         self._speed_lbl.setFont(sf)
         top.addWidget(self._speed_lbl)
 
         # Badge stato.
         self._badge = QLabel()
-        bf = QFont("Segoe UI", 8)
+        bf = _style.ui_font(8)
         bf.setBold(True)
         self._badge.setFont(bf)
         self._badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -275,7 +278,7 @@ class _JobCard(QFrame):
 
         # --- Riga statistiche finali (visibile solo per job terminali con bytes) ---
         self._terminal_stats_lbl = QLabel()
-        self._terminal_stats_lbl.setFont(QFont("Consolas", 9))
+        self._terminal_stats_lbl.setFont(_style.mono_font(9))
         self._terminal_stats_lbl.setVisible(False)
         outer.addWidget(self._terminal_stats_lbl)
 
@@ -287,18 +290,18 @@ class _JobCard(QFrame):
         dl.setSpacing(2)
 
         self._ip_lbl = QLabel()
-        self._ip_lbl.setFont(QFont("Consolas", 9))
+        self._ip_lbl.setFont(_style.mono_font(9))
         dl.addWidget(self._ip_lbl)
 
         self._attempts_lbl = QLabel()
-        self._attempts_lbl.setFont(QFont("Segoe UI", 9))
+        self._attempts_lbl.setFont(_style.ui_font(9))
         dl.addWidget(self._attempts_lbl)
 
         path_row = QHBoxLayout()
         # Percorso: eliso al centro (mantiene inizio e nome file visibili).
         # Tooltip = percorso completo; TextSelectableByMouse per copiare.
         self._path_lbl = _ElidedLabel(Qt.TextElideMode.ElideMiddle)
-        self._path_lbl.setFont(QFont("Consolas", 8))
+        self._path_lbl.setFont(_style.mono_font(8))
         self._path_lbl.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
@@ -330,6 +333,16 @@ class _JobCard(QFrame):
             self.restart_requested.emit(self.file_id)
         else:
             QApplication.clipboard().setText(job.url)
+
+    def contextMenuEvent(self, event) -> None:  # noqa: N802
+        job = self.model.get_job(self.file_id)
+        if job is None or job.status in (STATUS_QUEUED, STATUS_RUNNING):
+            return
+        menu = QMenu(self)
+        act = menu.addAction(t("jobs_panel.action_delete_folder"))
+        act.triggered.connect(lambda: self.delete_requested.emit(self.file_id))
+        menu.exec(event.globalPos())
+        event.accept()
 
     def _open_folder(self) -> None:
         job = self.model.get_job(self.file_id)
@@ -515,17 +528,29 @@ class _EmptyState(QWidget):
 
         icon_lbl = QLabel("⬇")
         icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon_lbl.setFont(QFont("Segoe UI", 36))
+        icon_lbl.setFont(_style.ui_font(36))
         layout.addWidget(icon_lbl)
 
         self._msg = QLabel()
         self._msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._msg.setFont(QFont("Segoe UI", 13))
+        self._msg.setFont(_style.ui_font(13))
         layout.addWidget(self._msg)
 
         self._sub = QLabel()
         self._sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self._sub)
+
+        # Link in lista prima dell'Avvia: e' l'unica conferma visibile che
+        # l'aggiunta e' andata a buon fine (il pannello link non e' mostrato).
+        self._links_list = QListWidget()
+        self._links_list.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._links_list.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection
+        )
+        self._links_list.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+        self._links_list.setMaximumHeight(110)
+        self._links_list.setVisible(False)
+        layout.addWidget(self._links_list)
 
         self._btn = QPushButton()
         self._btn.setProperty("primary", "true")
@@ -534,6 +559,15 @@ class _EmptyState(QWidget):
         layout.addWidget(self._btn, 0, Qt.AlignmentFlag.AlignCenter)
 
         self.retranslate()
+
+    def set_links(self, links: list[str]) -> None:
+        """Mostra i link in lista nel corpo dell'empty state."""
+        self._links_list.clear()
+        for url in links:
+            item = QListWidgetItem(url)
+            item.setToolTip(url)
+            self._links_list.addItem(item)
+        self._links_list.setVisible(bool(links))
 
     def retranslate(self) -> None:
         # Il pulsante riusa la chiave della barra comandi e il suggerimento lo
@@ -791,6 +825,10 @@ class JobsPanel(QWidget):
         self.model.set_file_info(file_id, file_name, path)
 
     # ---- i18n ------------------------------------------------------------
+
+    def set_pending_links(self, links: list[str]) -> None:
+        """Link in lista prima dell'Avvia, mostrati nell'empty state."""
+        self._empty.set_links(links)
 
     def retranslate(self) -> None:
         """Ritraduce il cromo del pannello e ricasca su stato vuoto e card."""

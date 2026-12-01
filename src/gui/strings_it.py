@@ -55,9 +55,6 @@ STRINGS: dict[str, str | dict[str, str]] = {
         "velocità). Disattivate di default.\n"
         "Non modificabile durante una sessione di download."
     ),
-    "controls.theme_tooltip_to_dark": "Passa al tema scuro",
-    "controls.theme_tooltip_to_light": "Passa al tema chiaro",
-
     # ---- barra comandi: cartella di download -------------------------------
     "controls.download_dir_default": "Predefinita",
     "controls.download_dir_tooltip_default": (
@@ -74,6 +71,7 @@ STRINGS: dict[str, str | dict[str, str]] = {
     "controls.row_download_dir": "Cartella download:",
     "controls.row_minimize": "Riduzione a icona:",
     "controls.row_language": "Lingua:",
+    "controls.row_theme": "Tema:",
     "controls.row_maintenance": "Manutenzione:",
 
     # ---- barra comandi: manutenzione ---------------------------------------
@@ -112,6 +110,11 @@ STRINGS: dict[str, str | dict[str, str]] = {
         "Lingua dell'interfaccia.\n"
         "Automatica: segue la lingua del sistema."
     ),
+
+    # ---- barra comandi: selettore tema ---------------------------------------
+    "controls.theme_auto": "Automatica (di sistema)",
+    "controls.theme_light": "Chiaro",
+    "controls.theme_dark": "Scuro",
 
     # ---- banner "nuova versione disponibile" -------------------------------
     "update_banner.available": "Disponibile la versione {version}.",
@@ -207,6 +210,9 @@ STRINGS: dict[str, str | dict[str, str]] = {
         "Passano davanti ai link gia' in attesa. I download gia' avviati "
         "non vengono interrotti."
     ),
+    "paste.download_to_label": "Download in",
+    "paste.download_to_placeholder": "Automatico (cartella predefinita)",
+    "paste.download_to_browse": "Sfoglia…",
 
     # ---- helper di formattazione condivisi ---------------------------------
     # Le UNITA' non si traducono (MB/s, GB, KB): qui c'e' solo il testo.
@@ -420,6 +426,7 @@ STRINGS: dict[str, str | dict[str, str]] = {
     "jobs_panel.action_open_folder": "Apri cartella",
     "jobs_panel.action_restart": "Riavvia download",
     "jobs_panel.action_copy_url": "Copia URL",
+    "jobs_panel.action_delete_folder": "Elimina cartella",
     "jobs_panel.open_folder_button": "Apri cartella",
     "jobs_panel.terminal_stats": "{speed} · {volume} · {duration}",
     "jobs_panel.avg_speed": "media {value}",

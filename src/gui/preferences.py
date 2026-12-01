@@ -35,12 +35,25 @@ def _save_pref(key: str, value: object) -> None:
         log.warning("Impossibile salvare preferenze in %s", _PREFS_PATH)
 
 
-def load_dark_theme() -> bool:
-    return bool(_load_prefs().get("dark_theme", False))
+THEME_PREFS = ("auto", "light", "dark")
 
 
-def save_dark_theme(dark: bool) -> None:
-    _save_pref("dark_theme", dark)
+def load_theme() -> str:
+    """Preferenza tema: "auto" (segue il sistema), "light", "dark".
+
+    Retro-compatibile: se esiste solo il vecchio flag booleano `dark_theme`
+    (scriveva il toggle chiaro/scuro) vale light/dark; senza nulla -> "auto"."""
+    prefs = _load_prefs()
+    val = str(prefs.get("theme", "") or "").strip().lower()
+    if val in THEME_PREFS:
+        return val
+    if "dark_theme" in prefs:
+        return "dark" if prefs.get("dark_theme") else "light"
+    return "auto"
+
+
+def save_theme(pref: str) -> None:
+    _save_pref("theme", str(pref or "auto"))
 
 
 def load_check_updates_on_startup() -> bool:

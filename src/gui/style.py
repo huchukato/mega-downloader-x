@@ -2,6 +2,7 @@
 # funzioni per cambiare tema a caldo.
 from __future__ import annotations
 
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QApplication
 
 # Token spaziatura e raggio.
@@ -84,6 +85,33 @@ PALETTE_DARK: dict[str, str] = {
 # importati direttamente restano validi.
 CURRENT_PALETTE: dict[str, str] = dict(PALETTE_LIGHT)
 
+
+# Passo di taglia applicato ai font UI: il progetto e' nato con misure
+# compatte da Windows (7-10pt) che su macOS col font di sistema risultano
+# troppo piccole. Ogni chiamata ui_font/mono_font riceve cosi' una taglia
+# piu' comoda senza toccare i call site.
+_FONT_STEP = 2
+
+
+def ui_font(point_size: int, weight: QFont.Weight = QFont.Weight.Normal) -> QFont:
+    """Font UI: quello di default dell'applicazione, cioe' il font di sistema
+    dell'OS (SF su macOS, Segoe UI su Windows, il default GTK su Linux)."""
+    font = QFont()
+    font.setPointSize(point_size + _FONT_STEP)
+    font.setWeight(weight)
+    return font
+
+
+def mono_font(
+    point_size: int, weight: QFont.Weight = QFont.Weight.Normal
+) -> QFont:
+    """Font monospace di sistema (Menlo/Consolas/Courier a seconda dell'OS)."""
+    font = QFont()
+    font.setStyleHint(QFont.StyleHint.Monospace)
+    font.setPointSize(point_size + _FONT_STEP)
+    font.setWeight(weight)
+    return font
+
 # Backward compat: PALETTE punta sempre a PALETTE_LIGHT (tema chiaro fisso).
 # Codice tema-aware deve usare CURRENT_PALETTE.
 PALETTE = PALETTE_LIGHT
@@ -96,8 +124,7 @@ QMainWindow, QDialog {{
 }}
 QWidget {{
     color: {text};
-    font-family: "Segoe UI", "Roboto", Arial, sans-serif;
-    font-size: 10pt;
+    font-size: 12pt;
 }}
 QLabel {{ color: {text}; }}
 QFrame {{ border: none; }}
@@ -107,7 +134,7 @@ QStatusBar {{
     color: {text_dim};
     border-top: 1px solid {border};
     padding: 2px 4px;
-    font-size: 9pt;
+    font-size: 10pt;
 }}
 
 /* --- Pulsanti base --- */
@@ -191,7 +218,7 @@ QLineEdit, QTextEdit, QPlainTextEdit, QListWidget, QComboBox, QSpinBox {{
     selection-color: #ffffff;
 }}
 QPlainTextEdit, QTextEdit {{
-    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-family: monospace;
     font-size: 9pt;
     background-color: {panel_alt};
 }}
@@ -235,9 +262,9 @@ QProgressBar {{
     border: 1px solid {border};
     border-radius: 4px;
     text-align: center;
-    height: 10px;
-    font-size: 8pt;
-    max-height: 10px;
+    height: 12px;
+    font-size: 9pt;
+    max-height: 12px;
 }}
 QProgressBar::chunk {{
     background-color: {accent_ok};
@@ -275,6 +302,29 @@ QToolTip {{
     border: 1px solid {accent_info};
     border-radius: {RADIUS_SM}px;
     padding: 4px;
+}}
+
+QMenu {{
+    background-color: {panel};
+    color: {text};
+    border: 1px solid {border};
+    padding: 4px 0;
+}}
+QMenu::item {{
+    color: {text};
+    background: transparent;
+    padding: 5px 28px 5px 12px;
+}}
+QMenu::item:selected {{
+    background-color: {selection_bg};
+}}
+QMenu::item:disabled {{
+    color: {text_dim};
+}}
+QMenu::separator {{
+    height: 1px;
+    background: {border};
+    margin: 4px 8px;
 }}
 
 QCheckBox {{ color: {text}; }}

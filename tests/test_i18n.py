@@ -301,16 +301,16 @@ def test_controls_bar_keeps_state_across_retranslation(qapp, isolated_prefs, mon
     TR.set_preference("it")
     bar = ControlsBar()
     bar._paused = True
-    bar.set_dark(True)
+    bar.set_theme("dark")
     bar.set_download_dir(r"C:\Downloads\Mega")
 
     TR.set_preference("en")
     bar.retranslate()
     assert bar.pause_btn.text().strip() == "Resume"
     assert bar.download_dir_btn.text() == "Mega"
-    assert "Switch to the light theme" in bar.theme_btn.toolTip()
+    assert bar.theme_combo.currentData() == "dark"
     assert bar._paused is True
-    assert bar._dark is True
+    assert bar._theme_pref == "dark"
 
 
 def test_language_combo_reflects_preference(qapp, isolated_prefs, monkeypatch):

@@ -49,7 +49,7 @@ class ControlsBar(QWidget):
     cancel_requested = pyqtSignal()
     concurrency_changed = pyqtSignal(int)
     paste_links_requested = pyqtSignal()
-    theme_toggled = pyqtSignal(bool)    # True = tema scuro
+    theme_changed = pyqtSignal(str)     # "auto" | "light" | "dark"
     info_requested = pyqtSignal()
     experimental_requested = pyqtSignal()
     download_dir_changed = pyqtSignal(str)  # "" = torna al default
@@ -59,7 +59,7 @@ class ControlsBar(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._paused = False
-        self._dark = False
+        self._theme_pref = "auto"
         layout = QHBoxLayout(self)
         layout.setContentsMargins(6, 4, 6, 4)
         layout.setSpacing(6)
@@ -147,6 +147,13 @@ class ControlsBar(QWidget):
         self.language_combo.setMinimumWidth(150)
         self.language_combo.currentIndexChanged.connect(self._on_language_selected)
 
+        # Tema: "auto" segue il tema di sistema, "light"/"dark" lo forzano.
+        self.theme_combo = QComboBox()
+        for _pref in ("auto", "light", "dark"):
+            self.theme_combo.addItem("", _pref)
+        self.theme_combo.setMinimumWidth(150)
+        self.theme_combo.currentIndexChanged.connect(self._on_theme_selected)
+
         # Manutenzione: apre la finestra che azzera storico, stato di sessione,
         # cartella dei download, log e cache dei proxy. Qui c'e' solo la porta:
         # l'elenco di cio' che sparisce e le conferme stanno nella finestra
@@ -176,6 +183,7 @@ class ControlsBar(QWidget):
             ("controls.row_download_dir", self.download_dir_btn),
             ("controls.row_minimize", self.minimize_reset_btn),
             ("controls.row_language", self.language_combo),
+            ("controls.row_theme", self.theme_combo),
             ("controls.row_maintenance", self.maintenance_btn),
         ):
             _container = QWidget()
@@ -205,12 +213,6 @@ class ControlsBar(QWidget):
         self.paste_btn.clicked.connect(self.paste_links_requested)
         layout.addWidget(self.paste_btn)
 
-        # Toggle tema chiaro/scuro.
-        self.theme_btn = QPushButton()
-        self.theme_btn.setFixedWidth(36)
-        self.theme_btn.clicked.connect(self._on_theme_toggle)
-        layout.addWidget(self.theme_btn)
-
         # Info — pulsante autonomo, sempre accessibile (non dentro Impostazioni).
         self.info_btn = QPushButton()
         self.info_btn.clicked.connect(self.info_requested)
@@ -235,7 +237,7 @@ class ControlsBar(QWidget):
         self.start_btn.setText(_ICON_PAD + t("controls.start"))
         self.cancel_btn.setText(_ICON_PAD + t("controls.cancel"))
         self.paste_btn.setText(_ICON_PAD + t("controls.paste_links"))
-        self._settings_btn.setText("⚙  " + t("controls.settings"))        # ⚙
+        self._settings_btn.setText(t("controls.settings"))
         self._experimental_btn.setText("\U0001f9ea  " + t("controls.experimental"))  # 🧪
         self.info_btn.setText("ℹ️  " + t("controls.info"))           # ℹ️
 
@@ -253,7 +255,7 @@ class ControlsBar(QWidget):
 
         # Testi che dipendono dallo stato corrente.
         self._refresh_pause_button()
-        self._refresh_theme_button()
+        self._refresh_theme_combo()
         self._refresh_download_dir_button()
         self._refresh_minimize_button()
         self._refresh_language_combo()
@@ -283,6 +285,30 @@ class ControlsBar(QWidget):
         # La ritraduzione non parte da qui: TR emette language_changed e la
         # MainWindow fa il fan-out sui pannelli (come per il tema).
         TR.set_preference(str(self.language_combo.currentData() or "auto"))
+
+    def _on_theme_selected(self) -> None:
+        # Anche qui la persistenza e l'applicazione stanno in MainWindow:
+        # qui si emette solo la preferenza scelta.
+        self.theme_changed.emit(str(self.theme_combo.currentData() or "auto"))
+
+    def _refresh_theme_combo(self) -> None:
+        """Riallinea voci e selezione del selettore tema (gemello di
+        `_refresh_language_combo`)."""
+        blocked = self.theme_combo.blockSignals(True)
+        try:
+            self.theme_combo.setItemText(0, t("controls.theme_auto"))
+            self.theme_combo.setItemText(1, t("controls.theme_light"))
+            self.theme_combo.setItemText(2, t("controls.theme_dark"))
+            idx = self.theme_combo.findData(self._theme_pref)
+            if idx >= 0:
+                self.theme_combo.setCurrentIndex(idx)
+        finally:
+            self.theme_combo.blockSignals(blocked)
+
+    def set_theme(self, pref: str) -> None:
+        """Preferenza tema corrente ("auto"/"light"/"dark"), senza emettere."""
+        self._theme_pref = str(pref or "auto")
+        self._refresh_theme_combo()
 
     # ---- comandi -----------------------------------------------------------
 
@@ -378,19 +404,6 @@ class ControlsBar(QWidget):
             icon = self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPause)
         self.pause_btn.setIcon(icon)
 
-    def _on_theme_toggle(self) -> None:
-        self._dark = not self._dark
-        self._refresh_theme_button()
-        self.theme_toggled.emit(self._dark)
-
-    def _refresh_theme_button(self) -> None:
-        self.theme_btn.setText("☀️" if self._dark else "\U0001f319")  # ☀️ / 🌙
-        self.theme_btn.setToolTip(
-            t("controls.theme_tooltip_to_light")
-            if self._dark
-            else t("controls.theme_tooltip_to_dark")
-        )
-
     def reset(self) -> None:
         self._paused = False
         self._refresh_pause_button()
@@ -413,10 +426,6 @@ class ControlsBar(QWidget):
         self._experimental_btn.setEnabled(not running)
         self.pause_btn.setEnabled(running)
         self.cancel_btn.setEnabled(running)
-
-    def set_dark(self, dark: bool) -> None:
-        self._dark = dark
-        self._refresh_theme_button()
 
     def get_concurrency(self) -> int:
         return int(self.concurrency_combo.currentData() or 1)

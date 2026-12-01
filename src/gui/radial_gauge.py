@@ -77,7 +77,7 @@ class RadialGauge(QWidget):
 
         # Testo al centro: valore + unita'.
         painter.setPen(QColor(p["text"]))
-        value_font = QFont("Consolas", 16)
+        value_font = _style.mono_font(16)
         value_font.setWeight(QFont.Weight.Medium)
         painter.setFont(value_font)
         value_rect = QRectF(0, h / 2 - 16, w, 18)
@@ -85,7 +85,7 @@ class RadialGauge(QWidget):
 
         if self._unit_text:
             painter.setPen(QColor(p["text_dim"]))
-            unit_font = QFont("Segoe UI", 8)
+            unit_font = _style.ui_font(8)
             painter.setFont(unit_font)
             unit_rect = QRectF(0, h / 2 + 2, w, 14)
             painter.drawText(unit_rect, Qt.AlignmentFlag.AlignCenter, self._unit_text)

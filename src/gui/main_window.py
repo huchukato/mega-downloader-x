@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import time
 from pathlib import Path
 
 from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl
@@ -27,8 +28,13 @@ from src.core.config import (
     HEARTBEAT_INTERVAL_S,
     OUTPUT_DIR,
     PROXY_SPEEDTEST_STREAMS,
+    STAGING_DIR,
 )
-from src.core.file_naming import folder_job_output_dir, sanitize_file_name
+from src.core.file_naming import (
+    final_output_dir,
+    folder_job_output_dir,
+    sanitize_file_name,
+)
 from src.core.icon_loader import build_app_icon
 from src.core.state import SessionState
 from src.downloader.orchestrator import DownloadOrchestrator
@@ -53,17 +59,17 @@ from src.gui.paste_links_dialog import POSITION_TOP, PasteLinksDialog
 from src.gui.preferences import (
     load_check_updates_on_startup,
     load_connections_per_file,
-    load_dark_theme,
     load_download_dir,
     load_link_speed_mbps,
     load_minimize_target,
     load_segment_max_duration_s,
     load_speed_selection_enabled,
     load_speed_selection_min_kbps,
-    save_dark_theme,
+    load_theme,
     save_download_dir,
     save_link_speed_mbps,
     save_minimize_target,
+    save_theme,
 )
 from src.gui.proxy_bar import ProxyBar
 from src.gui.speedtest_worker import ProxySpeedTestWorker, SpeedTestWorker
@@ -83,6 +89,16 @@ from src.gui.update_banner import UpdateBanner
 from src.gui.update_check import STATUS_AVAILABLE, UpdateCheckWorker, repo_url, updates_enabled
 
 log = logging.getLogger(__name__)
+
+
+def _rmtree_retry(path: Path) -> None:
+    # Su NAS SMB i file .tmp transitori a volte rispondono EBUSY per una
+    # frazione di secondo: un solo retry dopo una breve attesa basta.
+    try:
+        shutil.rmtree(path)
+    except OSError:
+        time.sleep(0.5)
+        shutil.rmtree(path)
 
 
 class MainWindow(QMainWindow):
@@ -122,6 +138,9 @@ class MainWindow(QMainWindow):
         # precede l'avvio, altrimenti e' un'aggiunta a caldo e il flusso
         # riprende in _add_links_to_session invece che in _start_with_links.
         self._expansion_position: str | None = None
+        # "Download to" scelto nel dialog per il batch in espansione: si
+        # applica ai job nati dalle cartelle (i file portano gia' la loro).
+        self._expansion_batch_dir: str = ""
         # Riduzione a icona: il guardiano evita che una riduzione NOSTRA
         # (ripristino dall'area di notifica) venga scambiata per una
         # dell'utente e faccia ricomparire la domanda; il secondo flag evita
@@ -140,9 +159,10 @@ class MainWindow(QMainWindow):
         self.link_panel.setParent(self)
         self.link_panel.hide()
 
-        # Applica tema (da preferenze persistite).
+        # Applica tema (da preferenze persistite: auto segue il sistema).
         app = QApplication.instance()
-        self._dark_theme = load_dark_theme()
+        self._theme_pref = load_theme()
+        self._dark_theme = self._theme_is_dark(self._theme_pref)
         if self._dark_theme:
             apply_theme(app, True)
         else:
@@ -154,7 +174,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(6, 6, 6, 4)
 
         self.controls = ControlsBar()
-        self.controls.set_dark(self._dark_theme)
+        self.controls.set_theme(self._theme_pref)
         self.controls.set_download_dir(load_download_dir())
         self.controls.set_minimize_target(load_minimize_target())
 
@@ -214,7 +234,20 @@ class MainWindow(QMainWindow):
         self.controls.pause_toggled.connect(self._on_pause)
         self.controls.cancel_requested.connect(self._on_cancel)
         self.controls.paste_links_requested.connect(self._on_add_links_requested)
-        self.controls.theme_toggled.connect(self._on_theme_toggle)
+        # Conferma visibile dell'aggiunta: i link in lista appaiono
+        # nell'empty state dei job (il LinkPanel non e' mostrato).
+        self.link_panel.links_count_changed.connect(
+            lambda _n: self.jobs_panel.set_pending_links(
+                self.link_panel.get_links()
+            )
+        )
+        self.controls.theme_changed.connect(self._on_theme_changed)
+        # Con "auto" il tema segue il sistema ANCHE a runtime: se
+        # l'utente scambia chiaro/scuro di macOS a finestra aperta,
+        # QStyleHints lo segnala e si riapplica lo stylesheet.
+        app.styleHints().colorSchemeChanged.connect(
+            self._on_system_color_scheme_changed
+        )
         # Cambio lingua a caldo: il singleton TR e' l'unica sorgente (il
         # selettore nel menu Impostazioni chiama TR.set_preference), qui si fa
         # il fan-out sui pannelli come per il tema.
@@ -566,7 +599,16 @@ class MainWindow(QMainWindow):
         # espanso in un job per file. E' una chiamata di rete, quindi gira in
         # un QThread e il flusso riprende in _on_expansion_done.
         if any(is_folder_link(u) for u in links):
-            self._begin_folder_expansion(links)
+            # Se tutti i link cartella condividono la stessa destinazione
+            # personalizzata, i job espansi la ereditano; altrimenti Auto.
+            fdirs = {
+                self.link_panel.link_output_dirs().get(u)
+                for u in links if is_folder_link(u)
+            }
+            fdirs.discard("")
+            fdirs.discard(None)
+            batch_dir = fdirs.pop() if len(fdirs) == 1 else ""
+            self._begin_folder_expansion(links, output_dir=batch_dir)
             return
         self._start_with_links(links)
 
@@ -667,10 +709,15 @@ class MainWindow(QMainWindow):
         position = dlg.selected_position()
         # Una cartella va prima elencata: e' rete, quindi QThread, e il flusso
         # riprende in _on_expansion_done conservando la posizione scelta.
+        out_dir = dlg.selected_output_dir()
         if any(is_folder_link(u) for u in links):
-            self._begin_folder_expansion(links, hot_position=position)
+            self._begin_folder_expansion(
+                links, hot_position=position, output_dir=out_dir
+            )
             return
-        self._add_links_to_session(links, at_top=position == POSITION_TOP)
+        self._add_links_to_session(
+            links, at_top=position == POSITION_TOP, batch_dir=out_dir
+        )
 
     def _session_dup_map(self) -> dict[str, str]:
         """Chiave di dedup -> stato leggibile del job che la occupa.
@@ -683,7 +730,9 @@ class MainWindow(QMainWindow):
             out.setdefault(dedup_key(job.url), status_label(job.status))
         return out
 
-    def _add_links_to_session(self, links: list[str], at_top: bool) -> None:
+    def _add_links_to_session(
+        self, links: list[str], at_top: bool, batch_dir: str = ""
+    ) -> None:
         if self.orchestrator is None:
             return
         # Due controlli distinti, nello stesso ordine dell'avvio: lo storico
@@ -697,7 +746,14 @@ class MainWindow(QMainWindow):
         if not checked:
             self._set_status_t("main_window.add_nothing")
             return
-        ids = self.orchestrator.add_jobs(checked, at_top=at_top)
+        # "Download to" del dialog: vale per tutto il batch (file e job
+        # nati dalle cartelle, che a questo punto sono gia' link-file).
+        output_dirs = (
+            {u: Path(batch_dir) for u in checked} if batch_dir else None
+        )
+        ids = self.orchestrator.add_jobs(
+            checked, at_top=at_top, output_dirs=output_dirs
+        )
         if not ids:
             self._set_status_t("main_window.add_refused")
             return
@@ -727,7 +783,10 @@ class MainWindow(QMainWindow):
     # ---- espansione dei link cartella ------------------------------------
 
     def _begin_folder_expansion(
-        self, links: list[str], hot_position: str | None = None,
+        self,
+        links: list[str],
+        hot_position: str | None = None,
+        output_dir: str = "",
     ) -> None:
         """Elenca le cartelle e riprende in `_on_expansion_done`.
 
@@ -742,6 +801,7 @@ class MainWindow(QMainWindow):
             return
         n_folders = sum(1 for u in links if is_folder_link(u))
         self._expansion_position = hot_position
+        self._expansion_batch_dir = output_dir
         if hot_position is None:
             self.controls.set_start_enabled(False)
         # A caldo Avvia e' gia' disabilitato da set_running(True): riabilitarlo
@@ -804,6 +864,7 @@ class MainWindow(QMainWindow):
         if self._expansion_position is None:
             self.controls.set_start_enabled(True)
         self._expansion_position = None
+        self._expansion_batch_dir = ""
         if self._folder_expander is not None and self._folder_expander.is_cancelled():
             # Annullata dall'utente: nessun popup d'errore, non e' un guasto.
             self._set_status_t("main_window.expand_cancelled")
@@ -820,7 +881,9 @@ class MainWindow(QMainWindow):
     ) -> None:
         self._close_expand_dialog()
         position = self._expansion_position
+        batch_dir = self._expansion_batch_dir
         self._expansion_position = None
+        self._expansion_batch_dir = ""
         if position is None:
             self.controls.set_start_enabled(True)
         # I doppioni e le collisioni di path sono gia' stati risolti dal worker
@@ -845,11 +908,13 @@ class MainWindow(QMainWindow):
             )
         self._set_status_tn("main_window.expand_ready", len(unique))
         if position is None:
-            self._start_with_links(unique)
+            self._start_with_links(unique, batch_dir=batch_dir)
         else:
-            self._add_links_to_session(unique, at_top=position == POSITION_TOP)
+            self._add_links_to_session(
+                unique, at_top=position == POSITION_TOP, batch_dir=batch_dir
+            )
 
-    def _start_with_links(self, links: list[str]) -> None:
+    def _start_with_links(self, links: list[str], batch_dir: str = "") -> None:
         links = confirm_already_downloaded(links, self)
         if links is None:
             return
@@ -891,6 +956,18 @@ class MainWindow(QMainWindow):
         link_mbit = load_link_speed_mbps()
         download_dir = self.controls.get_download_dir()
         self._active_output_root = Path(download_dir) if download_dir else None
+        # "Download to" per link: i file tengono la loro scelta salvata nel
+        # link panel; i job nati dalle cartelle ereditano la dir del batch
+        # (se unificata), perche' il parent non e' piu' rintracciabile.
+        link_dirs = {
+            u: Path(d)
+            for u, d in self.link_panel.link_output_dirs().items()
+            if u in links
+        }
+        if batch_dir:
+            for u in links:
+                if parse_folder_job_url(u) is not None:
+                    link_dirs.setdefault(u, Path(batch_dir))
         self.orchestrator = DownloadOrchestrator(self.session_state)
         qc = Qt.ConnectionType.QueuedConnection
         self.orchestrator.progress.connect(self.jobs_panel.on_progress, qc)
@@ -947,6 +1024,7 @@ class MainWindow(QMainWindow):
             speed_selection_min_bps=speed_min_bps,
             link_capacity_mbit=link_mbit if link_mbit > 0 else None,
             output_root=self._active_output_root,
+            link_output_dirs=link_dirs or None,
         )
 
     # ---- pausa / annullo globale -----------------------------------------
@@ -1148,27 +1226,70 @@ class MainWindow(QMainWindow):
         # Usa il path corrente dal modello se disponibile (la cartella potrebbe
         # essere stata rinominata col nome file dopo il resolve).
         path: Path | None = None
+        root_file: Path | None = None
         job = self.jobs_panel.model.get_job(file_id)
         if job and job.output_path:
             p = Path(job.output_path)
-            # output_path è il file finale: OUTPUT_DIR/<nome>_<id>/ciclo_N/<file>
-            # La cartella base è 2 livelli sopra.
-            candidate = p.parent.parent
-            if candidate.is_dir():
-                path = candidate
-        if path is None:
+            if p.parent.name.startswith("ciclo_"):
+                # Struttura di lavoro: OUTPUT_DIR/<nome>_<id>/ciclo_N/<file>
+                candidate = p.parent.parent
+                if candidate.is_dir():
+                    path = candidate
+            else:
+                # File gia' spostato in root dal tidy: si cancella il file
+                # e poi la cartella di lavoro <nome>_<id> se e' rimasta.
+                root_file = p
+        if path is None and root_file is None:
             url = self._links_by_id.get(file_id)
             if url is None:
                 log.warning("Delete folder: file_id=%d non trovato", file_id)
                 return
-            path = job_output_dir(url, file_id, self._active_output_root)
+            job_root = (
+                self.orchestrator.output_root_for(file_id)
+                if self.orchestrator is not None
+                else None
+            ) or self._active_output_root
+            path = job_output_dir(url, file_id, job_root)
+        if root_file is not None:
+            name = job.file_name if job and job.file_name else root_file.stem
+            # La cartella di lavoro puo' stare sulla destinazione del singolo
+            # job ("Download to"), sulla radice di sessione o in staging
+            # locale: si controllano tutte e tre, di solito ne esiste una.
+            job_root = (
+                self.orchestrator.output_root_for(file_id)
+                if self.orchestrator is not None
+                else None
+            ) or self._active_output_root
+            work_dirs = [
+                final_output_dir(name, file_id, root_file.parent),
+                final_output_dir(name, file_id, job_root),
+                final_output_dir(name, file_id, STAGING_DIR),
+            ]
+            try:
+                if root_file.exists():
+                    root_file.unlink()
+                for work_dir in work_dirs:
+                    if work_dir.is_dir():
+                        _rmtree_retry(work_dir)
+                log.info("Download eliminato: %s", root_file)
+                self._set_status_t(
+                    "main_window.delete_done", file=file_id + 1, name=root_file.name
+                )
+            except OSError as exc:
+                log.exception("Impossibile eliminare %s", root_file)
+                QMessageBox.warning(
+                    self,
+                    t("main_window.delete_failed_title"),
+                    t("main_window.delete_failed_body", path=root_file, error=exc),
+                )
+            return
         if not path.exists():
             self._set_status_t(
                 "main_window.delete_missing", file=file_id + 1
             )
             return
         try:
-            shutil.rmtree(path)
+            _rmtree_retry(path)
             log.info("Cartella eliminata: %s", path)
             self._set_status_t(
                 "main_window.delete_done", file=file_id + 1, name=path.name
@@ -1192,8 +1313,12 @@ class MainWindow(QMainWindow):
         job = parse_folder_job_url(url)
         if job is None:
             return
-        root = self._active_output_root or OUTPUT_DIR
-        directory = folder_job_output_dir(job.rel_path, self._active_output_root)
+        root = (
+            (self.orchestrator.output_root_for(file_id) if self.orchestrator is not None else None)
+            or self._active_output_root
+            or OUTPUT_DIR
+        )
+        directory = folder_job_output_dir(job.rel_path, root)
         name = sanitize_file_name(job.file_name, fallback=f"mega_{job.node_handle}")
         targets = [
             directory / name,
@@ -1234,11 +1359,32 @@ class MainWindow(QMainWindow):
 
     # ---- tema chiaro/scuro ----------------------------------------------
 
-    def _on_theme_toggle(self, dark: bool) -> None:
+    def _theme_is_dark(self, pref: str) -> bool:
+        """Tema effettivo di una preferenza: "auto" legge il sistema."""
+        if pref == "dark":
+            return True
+        if pref == "light":
+            return False
+        app = QApplication.instance()
+        return app.styleHints().colorScheme() == Qt.ColorScheme.Dark
+
+    def _on_theme_changed(self, pref: str) -> None:
+        self._theme_pref = str(pref or "auto")
+        save_theme(self._theme_pref)
+        self._apply_dark_theme(self._theme_is_dark(self._theme_pref))
+
+    def _on_system_color_scheme_changed(self, _scheme: object = None) -> None:
+        # Solo "auto" segue il sistema in tempo reale: con "light"/"dark"
+        # forzati un cambio di tema di sistema non deve muovere nulla.
+        if self._theme_pref == "auto":
+            self._apply_dark_theme(self._theme_is_dark("auto"))
+
+    def _apply_dark_theme(self, dark: bool) -> None:
+        if dark == self._dark_theme:
+            return
         self._dark_theme = dark
         app = QApplication.instance()
         apply_theme(app, dark)
-        save_dark_theme(dark)
         # Aggiorna i widget che usano colori inline (badge, card, KPI).
         self.jobs_panel.refresh_theme()
         self.stats_bar.refresh_theme()

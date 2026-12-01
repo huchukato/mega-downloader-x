@@ -11,7 +11,6 @@ from __future__ import annotations
 import time
 
 from PyQt6.QtCore import QTimer
-from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from src.gui import style as _style
@@ -52,7 +51,7 @@ def _fmt_speed_parts(bps: float) -> tuple[str, str]:
 
 def _micro_label(label_key: str) -> QLabel:
     lbl = QLabel(t(label_key).upper())
-    lbl.setFont(QFont("Segoe UI", 8))
+    lbl.setFont(_style.ui_font(8))
     # La chiave resta appesa al widget: retranslate() la rilegge senza
     # dover ricostruire la zona.
     lbl.setProperty('i18n_key', label_key)
@@ -61,7 +60,7 @@ def _micro_label(label_key: str) -> QLabel:
 
 def _sub_label() -> QLabel:
     lbl = QLabel()
-    lbl.setFont(QFont("Consolas", 8))
+    lbl.setFont(_style.mono_font(8))
     return lbl
 
 
