@@ -47,7 +47,7 @@ jobs:
             cp -R "dist/MegaDownloaderX.app" artifact/
             cd artifact && zip -qr "../${{ matrix.artifact }}" MegaDownloaderX.app && cd ..
           elif [ "${{ matrix.os }}" = "windows-latest" ]; then
-            cd dist && zip -qr "../${{ matrix.artifact }}" MegaDownloaderX && cd ..
+            powershell -NoProfile -Command "Compress-Archive -Path 'dist/MegaDownloaderX' -DestinationPath '${{ matrix.artifact }}' -Force"
           else
             cd dist && tar -czf "../${{ matrix.artifact }}" MegaDownloaderX && cd ..
           fi
