@@ -19,7 +19,7 @@ jobs:
         include:
           - os: windows-latest
             artifact: MegaDownloaderX-windows-x64.zip
-          - os: macos-latest
+          - os: macos-15
             artifact: MegaDownloaderX-macos-arm64.zip
           - os: ubuntu-latest
             artifact: MegaDownloaderX-linux-x64.tar.gz
@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p artifact
-          if [ "${{ matrix.os }}" = "macos-latest" ]; then
+          if [ "${{ matrix.os }}" = "macos-15" ]; then
             cp -R "dist/MegaDownloaderX.app" artifact/
             cd artifact && zip -qr "../${{ matrix.artifact }}" MegaDownloaderX.app && cd ..
           elif [ "${{ matrix.os }}" = "windows-latest" ]; then
@@ -62,4 +62,3 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ matrix.artifact }}
-          generate_release_notes: true
