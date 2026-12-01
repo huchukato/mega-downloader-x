@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.jpeg" alt="Mega Downloader X" width="80%">
+<img src="assets/banner.jpeg" alt="Mega Downloader X" width="100%">
 
 # Mega Downloader X · MDX
 
@@ -8,9 +8,9 @@
 
 **Scarica da Mega.nz più di 5 GB al giorno** — spezzando il download in tanti chunk, ognuno instradato su un **proxy gratuito diverso** e in parallelo, non ci sono limiti.
 
-![version](https://img.shields.io/badge/version-2.3.0-blue)
+![version](https://img.shields.io/badge/version-1.0.0-blue)
 ![python](https://img.shields.io/badge/python-3.11%E2%80%933.14-blue)
-![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey)
+![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![gui](https://img.shields.io/badge/GUI-PyQt6-green)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -22,7 +22,7 @@
 
 ## 🚀 Panoramica
 
-App **desktop per Windows** (Python + PyQt6) che scarica file **e intere cartelle** da Mega.nz instradando il traffico su proxy HTTP pubblici e gratuiti. Il file viene diviso in una **coda di chunk a dimensione fissa**, scaricati in parallelo ognuno su un proxy diverso, decifrati al volo e riassemblati. Nata come test tecnico di rotazione IP, oggi è un downloader a uso reale, single-user e single-process. L'interfaccia è **bilingue, italiano e inglese**.
+App **desktop per Windows, macOS e Linux** (Python + PyQt6) che scarica file **e intere cartelle** da Mega.nz instradando il traffico su proxy HTTP pubblici e gratuiti. Il file viene diviso in una **coda di chunk a dimensione fissa**, scaricati in parallelo ognuno su un proxy diverso, decifrati al volo e riassemblati. Nata come test tecnico di rotazione IP, oggi è un downloader a uso reale, single-user e single-process. L'interfaccia è **bilingue, italiano e inglese**.
 
 ## ✨ Perché è diversa
 
@@ -49,29 +49,40 @@ App **desktop per Windows** (Python + PyQt6) che scarica file **e intere cartell
 - **Manutenzione dei dati su disco**: da Impostazioni si azzerano storico dei download, sessione salvata, cartella dei download, log e cache dei proxy. Ogni voce mostra quanto occupa davvero, niente è pre-selezionato, l'elenco di ciò che sparisce viene mostrato prima di cancellare e con un download in corso le voci pericolose sono disattivate.
 - **Modalità CLI** per macchine headless.
 
-## ⚡ Installazione rapida (Windows 10/11)
+## ⚡ Installazione rapida
 
-**Per usarla** — scarica il pacchetto pronto:
-1. Vai alla [Release più recente](https://github.com/huchukato/mega-downloader-x/releases/latest) e scarica lo `.zip`.
-2. Estrai, doppio clic su **`install.bat`** (crea l'ambiente e installa tutto: app, test e strumenti in `tools/`).
-3. Avvia con **`avvia.bat`**: parte senza finestra del terminale. Se non parte, **`avvia-debug.bat`** fa la stessa cosa tenendo il terminale visibile, così si vede perché.
+**Per usarla** — scarica il pacchetto pronto per il tuo OS dalla [Release più recente](https://github.com/huchukato/mega-downloader-x/releases/latest):
+- **Windows**: `MegaDownloaderX-windows-x64.zip` → estrai → esegui `MegaDownloaderX\MegaDownloaderX.exe`
+- **macOS (Apple Silicon)**: `MegaDownloaderX-macos-arm64.zip` → estrai → apri `MegaDownloaderX.app` (primo avvio: tasto destro → **Apri**, l'app non è firmata)
+- **Linux x64**: `MegaDownloaderX-linux-x64.tar.gz` → estrai → esegui `MegaDownloaderX/MegaDownloaderX`
 
-**Dai sorgenti** — richiede Python 3.11–3.14 nel PATH:
-```bash
+**Dai sorgenti** — richiede Python 3.11–3.14:
+
+Windows:
+```bat
 git clone https://github.com/huchukato/mega-downloader-x
-cd mega-downloader-proxy-rotator
+cd mega-downloader-x
 install.bat
 ```
 
-Un solo comando prepara tutto: dipendenze runtime (`requirements.txt`), dipendenze di test/strumenti (`requirements-dev.txt`, servono a `pytest` e a `tools/demo/demo_runner.py`) e verifica/installazione di **ffmpeg** (richiesto solo dal demo runner in modalità video; l'app vera e propria non lo usa). Per installare solo l'app di base, senza test/strumenti né ffmpeg: `powershell -ExecutionPolicy Bypass -File install.ps1 -Minimal`.
+macOS/Linux:
+```bash
+git clone https://github.com/huchukato/mega-downloader-x
+cd mega-downloader-x
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m src.main
+```
 
-> Il `venv` non è portabile tra macchine: se sposti il progetto, non copiare `venv/` e riesegui `install.bat`.
+Su Windows un solo comando prepara tutto: dipendenze runtime (`requirements.txt`), dipendenze di test/strumenti (`requirements-dev.txt`, servono a `pytest` e a `tools/demo/demo_runner.py`) e verifica/installazione di **ffmpeg** (richiesto solo dal demo runner in modalità video; l'app vera e propria non lo usa). Per installare solo l'app di base, senza test/strumenti né ffmpeg: `powershell -ExecutionPolicy Bypass -File install.ps1 -Minimal`.
+
+> Il `venv` non è portabile tra macchine: se sposti il progetto, non copiare `venv/` e riesegui il setup.
 
 > **Lingua degli script** — `install.ps1` e `package.ps1` mostrano i messaggi in **inglese per impostazione predefinita**. Per l'italiano, eseguili con `-Lang IT`, es. `powershell -ExecutionPolicy Bypass -File install.ps1 -Lang IT`.
 
 ### 🖥️ Build standalone (senza Python)
 
-`build.sh` impacchetta l'app con PyInstaller (`mega_downloader.spec`): su macOS produce `dist/MegaProxyRotator.app`, su Windows/Linux una cartella autonoma `dist/MegaProxyRotator/`. I dati scrivibili (download, log, preferenze, cache) vanno nella cartella utente del sistema, non nel bundle. Richiede un venv con `requirements.txt` + `pyinstaller` installati.
+`build.sh` impacchetta l'app con PyInstaller (`mega_downloader.spec`): su macOS produce `dist/MegaDownloaderX.app`, su Windows/Linux una cartella autonoma `dist/MegaDownloaderX/`. I dati scrivibili (download, log, preferenze, cache) vanno nella cartella utente del sistema, non nel bundle. Richiede un venv con `requirements.txt` + `pyinstaller` installati. Lo stesso build gira automaticamente su GitHub Actions a ogni tag `v*` (vedi `.github/workflows/release.yml`).
 
 ## 🔧 Uso in breve
 
@@ -81,7 +92,10 @@ Un solo comando prepara tutto: dipendenze runtime (`requirements.txt`), dipenden
 
 CLI senza interfaccia:
 ```powershell
+# Windows
 .\venv\Scripts\python.exe -m tools.cli_download "https://mega.nz/file/..."
+# macOS/Linux
+.venv/bin/python -m tools.cli_download "https://mega.nz/file/..."
 ```
 
 > Si consiglia di lasciare i valori predefiniti (1 download, chunk da 32 MB).

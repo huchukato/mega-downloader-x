@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.jpeg" alt="Mega Downloader X" width="80%">
+<img src="assets/banner.jpeg" alt="Mega Downloader X" width="100%">
 
 # Mega Downloader X · MDX
 
@@ -8,9 +8,9 @@
 
 **Download more than 5 GB/day from Mega.nz** — by splitting each download into many fragments, each routed through a **different free proxy** in parallel, there are no limits.
 
-![version](https://img.shields.io/badge/version-2.3.0-blue)
+![version](https://img.shields.io/badge/version-1.0.0-blue)
 ![python](https://img.shields.io/badge/python-3.11%E2%80%933.14-blue)
-![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey)
+![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 ![gui](https://img.shields.io/badge/GUI-PyQt6-green)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -22,7 +22,7 @@
 
 ## 🚀 Overview
 
-A **Windows desktop app** (Python + PyQt6) that downloads files **and entire folders** from Mega.nz by routing traffic through public, free HTTP proxies. The file is split into a **queue of fixed-size fragments**, downloaded in parallel — each through a different proxy — decrypted on the fly and reassembled. It started as a technical IP-rotation experiment and is now a real-world downloader: single-user, single-process. The interface is **bilingual, Italian and English**.
+A **desktop app** (Python + PyQt6) for **Windows, macOS and Linux** that downloads files **and entire folders** from Mega.nz by routing traffic through public, free HTTP proxies. The file is split into a **queue of fixed-size fragments**, downloaded in parallel — each through a different proxy — decrypted on the fly and reassembled. It started as a technical IP-rotation experiment and is now a real-world downloader: single-user, single-process. The interface is **bilingual, Italian and English**.
 
 ## ✨ What makes it different
 
@@ -49,29 +49,40 @@ A **Windows desktop app** (Python + PyQt6) that downloads files **and entire fol
 - **Disk data maintenance**: from Settings you can clear the download history, the saved session, the download folder, the logs and the proxy cache. Each entry shows how much it actually takes up, nothing is pre-selected, the list of what will go is shown before anything is deleted, and while a download is running the dangerous entries are disabled.
 - **CLI mode** for headless machines.
 
-## ⚡ Quick install (Windows 10/11)
+## ⚡ Quick install
 
-**To use it** — download the ready-made package:
-1. Go to the [latest Release](https://github.com/huchukato/mega-downloader-x/releases/latest) and download the `.zip`.
-2. Extract it, then double-click **`install.bat`** (creates the environment and installs everything: the app, the tests and the tools in `tools/`).
-3. Launch with **`avvia.bat`**: it starts with no terminal window. If it does not start, **`avvia-debug.bat`** does the same thing keeping the terminal visible, so you can see why.
+**To use it** — download the ready-made package for your OS from the [latest Release](https://github.com/huchukato/mega-downloader-x/releases/latest):
+- **Windows**: `MegaDownloaderX-windows-x64.zip` → extract → run `MegaDownloaderX\MegaDownloaderX.exe`
+- **macOS (Apple Silicon)**: `MegaDownloaderX-macos-arm64.zip` → extract → open `MegaDownloaderX.app` (first launch: right-click → **Open**, the app is unsigned)
+- **Linux x64**: `MegaDownloaderX-linux-x64.tar.gz` → extract → run `MegaDownloaderX/MegaDownloaderX`
 
-**From source** — requires Python 3.11–3.14 on your PATH:
-```bash
+**From source** — requires Python 3.11–3.14:
+
+Windows:
+```bat
 git clone https://github.com/huchukato/mega-downloader-x
-cd mega-downloader-proxy-rotator
+cd mega-downloader-x
 install.bat
 ```
 
-A single command sets everything up: runtime dependencies (`requirements.txt`), test/tool dependencies (`requirements-dev.txt`, needed by `pytest` and `tools/demo/demo_runner.py`) and the check/installation of **ffmpeg** (needed only by the demo runner in video mode; the app itself does not use it). To install just the base app, with no tests/tools and no ffmpeg: `powershell -ExecutionPolicy Bypass -File install.ps1 -Minimal`.
+macOS/Linux:
+```bash
+git clone https://github.com/huchukato/mega-downloader-x
+cd mega-downloader-x
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m src.main
+```
 
-> The `venv` is not portable across machines: if you move the project, don't copy `venv/` — re-run `install.bat`.
+On Windows a single command sets everything up: runtime dependencies (`requirements.txt`), test/tool dependencies (`requirements-dev.txt`, needed by `pytest` and `tools/demo/demo_runner.py`) and the check/installation of **ffmpeg** (needed only by the demo runner in video mode; the app itself does not use it). To install just the base app, with no tests/tools and no ffmpeg: `powershell -ExecutionPolicy Bypass -File install.ps1 -Minimal`.
+
+> The `venv` is not portable across machines: if you move the project, don't copy `venv/` — re-run the setup.
 
 > **Script language** — `install.ps1` and `package.ps1` print their messages in **English by default**. For Italian, run them with `-Lang IT`, e.g. `powershell -ExecutionPolicy Bypass -File install.ps1 -Lang IT`.
 
 ### 🖥️ Standalone build (no Python needed)
 
-`build.sh` packages the app with PyInstaller (`mega_downloader.spec`): on macOS it produces `dist/MegaProxyRotator.app`, on Windows/Linux a self-contained `dist/MegaProxyRotator/` folder. Writable data (downloads, logs, preferences, caches) goes to the OS user folder, not inside the bundle. Requires a venv with `requirements.txt` + `pyinstaller` installed.
+`build.sh` packages the app with PyInstaller (`mega_downloader.spec`): on macOS it produces `dist/MegaDownloaderX.app`, on Windows/Linux a self-contained `dist/MegaDownloaderX/` folder. Writable data (downloads, logs, preferences, caches) goes to the OS user folder, not inside the bundle. Requires a venv with `requirements.txt` + `pyinstaller` installed. The same build runs automatically on GitHub Actions for every `v*` tag (see `.github/workflows/release.yml`).
 
 ## 🔧 Quick usage
 
@@ -81,7 +92,10 @@ A single command sets everything up: runtime dependencies (`requirements.txt`), 
 
 Headless CLI:
 ```powershell
+# Windows
 .\venv\Scripts\python.exe -m tools.cli_download "https://mega.nz/file/..."
+# macOS/Linux
+.venv/bin/python -m tools.cli_download "https://mega.nz/file/..."
 ```
 
 > We recommend keeping the default values (1 download, 32 MB chunk).
