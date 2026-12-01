@@ -1,26 +1,12 @@
 <div align="center">
 
-# Mega Downloader Proxy Rotator · MDPR
+<img src="assets/banner.jpeg" alt="Mega Downloader X" width="80%">
+
+# Mega Downloader X · MDX
 
 [English](README.md) · **Italiano**
 
 **Scarica da Mega.nz più di 5 GB al giorno** — spezzando il download in tanti chunk, ognuno instradato su un **proxy gratuito diverso** e in parallelo, non ci sono limiti.
-
-<!-- DEMO: caricare qui il video (demo.mp4) trascinandolo nell'editor web di GitHub dopo la pubblicazione -->
-
-
-
-
-
-
-https://github.com/user-attachments/assets/275c6fbe-3792-4178-8a75-dc8f4610df3e
-
-
-
-
-
-
-
 
 ![version](https://img.shields.io/badge/version-2.3.0-blue)
 ![python](https://img.shields.io/badge/python-3.11%E2%80%933.14-blue)
@@ -28,7 +14,7 @@ https://github.com/user-attachments/assets/275c6fbe-3792-4178-8a75-dc8f4610df3e
 ![gui](https://img.shields.io/badge/GUI-PyQt6-green)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-[Sito](https://superphaze.github.io/mega-downloader-proxy-rotator) · [Scarica](https://github.com/SuperPHaze/mega-downloader-proxy-rotator/releases/latest) · [Come funziona](#-come-funziona) · [Segnala un bug](https://github.com/SuperPHaze/mega-downloader-proxy-rotator/issues)
+[GitHub](https://github.com/huchukato/mega-downloader-x) · [Scarica](https://github.com/huchukato/mega-downloader-x/releases/latest) · [Come funziona](#-come-funziona) · [Segnala un bug](https://github.com/huchukato/mega-downloader-x/issues)
 
 </div>
 
@@ -47,13 +33,13 @@ App **desktop per Windows** (Python + PyQt6) che scarica file **e intere cartell
 
 ## 🧩 Caratteristiche
 
-- Coda di **chunk a dimensione fissa** (default 32 MB, configurabile) da 10 connessioni HTTP Range parallele, con supporto a più file contemporaneamente (configurabile; vedi la guida per i parametri).
+- Coda di **chunk a dimensione fissa** (default 32 MB, configurabile) da 10 connessioni HTTP Range parallele, con supporto a più file contemporaneamente (configurabile).
 - **Decifratura in streaming** su disco (RAM costante anche su file da molti GB), pattern `.part` + rinomina atomica.
 - **Resume** dei download interrotti e **riavvio** di falliti/abbandonati/annullati (riprende solo i chunk mancanti).
 - **Limite di tempo per file** configurabile; oltre la soglia il file viene abbandonato.
 - **Storico download** con avviso sui link già scaricati (dedup per handle Mega).
 - **Aggiunta di link a sessione in corso**: i nuovi link entrano in coda senza fermare i download né rifare la raccolta dei proxy; si sceglie se metterli in fondo o subito dopo il file in corso, e i link già presenti nella sessione vengono segnalati prima di aggiungerli.
-- **Link a cartella Mega** (`/folder/`): la cartella viene espansa nei singoli file, salvati ad albero sotto un'unica cartella col nome originale (vedi la guida).
+- **Link a cartella Mega** (`/folder/`): la cartella viene espansa nei singoli file, salvati ad albero sotto un'unica cartella col nome originale.
 - **Watchdog per chunk**: scarta i proxy troppo lenti o che non finiscono in tempo.
 - **Pannello "Funzioni sperimentali"** con connessioni per file, budget per pezzo e selezione per velocità con soglia configurabile (test di velocità reale + selezione proxy per throughput).
 - **Diagnostica crash passiva** sempre attiva (heartbeat di memoria, traceback multi-thread), log strutturato universale (`logs/events.jsonl`) e un generatore di report HTML (`tools/report.py`).
@@ -66,13 +52,13 @@ App **desktop per Windows** (Python + PyQt6) che scarica file **e intere cartell
 ## ⚡ Installazione rapida (Windows 10/11)
 
 **Per usarla** — scarica il pacchetto pronto:
-1. Vai alla [Release più recente](https://github.com/SuperPHaze/mega-downloader-proxy-rotator/releases/latest) e scarica lo `.zip`.
+1. Vai alla [Release più recente](https://github.com/huchukato/mega-downloader-x/releases/latest) e scarica lo `.zip`.
 2. Estrai, doppio clic su **`install.bat`** (crea l'ambiente e installa tutto: app, test e strumenti in `tools/`).
 3. Avvia con **`avvia.bat`**: parte senza finestra del terminale. Se non parte, **`avvia-debug.bat`** fa la stessa cosa tenendo il terminale visibile, così si vede perché.
 
 **Dai sorgenti** — richiede Python 3.11–3.14 nel PATH:
 ```bash
-git clone https://github.com/SuperPHaze/mega-downloader-proxy-rotator
+git clone https://github.com/huchukato/mega-downloader-x
 cd mega-downloader-proxy-rotator
 install.bat
 ```
@@ -82,6 +68,10 @@ Un solo comando prepara tutto: dipendenze runtime (`requirements.txt`), dipenden
 > Il `venv` non è portabile tra macchine: se sposti il progetto, non copiare `venv/` e riesegui `install.bat`.
 
 > **Lingua degli script** — `install.ps1` e `package.ps1` mostrano i messaggi in **inglese per impostazione predefinita**. Per l'italiano, eseguili con `-Lang IT`, es. `powershell -ExecutionPolicy Bypass -File install.ps1 -Lang IT`.
+
+### 🖥️ Build standalone (senza Python)
+
+`build.sh` impacchetta l'app con PyInstaller (`mega_downloader.spec`): su macOS produce `dist/MegaProxyRotator.app`, su Windows/Linux una cartella autonoma `dist/MegaProxyRotator/`. I dati scrivibili (download, log, preferenze, cache) vanno nella cartella utente del sistema, non nel bundle. Richiede un venv con `requirements.txt` + `pyinstaller` installati.
 
 ## 🔧 Uso in breve
 
@@ -94,7 +84,7 @@ CLI senza interfaccia:
 .\venv\Scripts\python.exe -m tools.cli_download "https://mega.nz/file/..."
 ```
 
-> Si consiglia di lasciare i valori predefiniti (1 download, chunk da 32 MB); per la messa a punto vedi la [guida](Docs/GUIDA_OPERATIVA.md).
+> Si consiglia di lasciare i valori predefiniti (1 download, chunk da 32 MB).
 
 ## ⚙️ Come funziona
 
@@ -102,16 +92,11 @@ CLI senza interfaccia:
 2. **Scarica** — resolve del link, divisione in chunk, N connessioni parallele su proxy diversi, decifratura in streaming, riassemblaggio e rinomina atomica.
 3. **Mantiene il pool in forma** — un refresher in background rimpiazza i proxy esauriti senza fermare i download.
 
-## 📚 Documentazione
-
-- [`CLAUDE.md`](CLAUDE.md) — mappa dei moduli e flusso dati completo.
-- [`Docs/GUIDA_OPERATIVA.md`](Docs/GUIDA_OPERATIVA.md) — guida tecnica al funzionamento del tool.
-
 ## ⚠️ Limiti noti
 
 - I proxy gratuiti hanno mortalità elevata: è normale che la validazione ne scarti la maggior parte.
 - La velocità dipende dai proxy: tipicamente da decine a poche centinaia di KB/s.
-- Mega può applicare rate-limit allo stesso file anche da IP diversi (403/509 dal CDN): i proxy temporaneamente bloccati vengono messi a riposo e riusati (dettagli nella [guida](Docs/GUIDA_OPERATIVA.md)).
+- Mega può applicare rate-limit allo stesso file anche da IP diversi (403/509 dal CDN): i proxy temporaneamente bloccati vengono messi a riposo e riusati.
 - Verifica MAC del file scaricato non ancora implementata (pianificata).
 
 ## 🛡️ Disclaimer
@@ -125,5 +110,5 @@ Distribuito con licenza **MIT** — uso, modifica e ridistribuzione liberi, anch
 ---
 
 <div align="center">
-Creato da <b>SuperPHaze</b> · Alese (SuperPietro) Haze
+Creato da <b>huchukato</b>
 </div>

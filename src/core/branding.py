@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from src.core.config import (
+    DATA_DIR,
     DEFAULT_APP_ACRONYM,
     DEFAULT_APP_NAME,
     DEFAULT_AUTHOR,
@@ -21,8 +22,7 @@ from src.core.config import (
 
 log = logging.getLogger(__name__)
 
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
-CACHE_PATH = _PROJECT_ROOT / "branding_cache.json"
+CACHE_PATH = DATA_DIR / "branding_cache.json"
 
 # Estensioni di logo riconosciute dai magic bytes (vedi detect_image_format).
 # Il file di cache mantiene l'estensione reale (gif resta animabile, le
@@ -31,7 +31,7 @@ LOGO_CACHE_FORMATS = ("gif", "png", "jpg")
 
 
 def logo_cache_path(fmt: str) -> Path:
-    return _PROJECT_ROOT / f"branding_logo.{fmt}"
+    return DATA_DIR / f"branding_logo.{fmt}"
 
 
 def detect_image_format(data: bytes) -> str | None:
@@ -69,8 +69,8 @@ class Branding:
 
 
 def defaults() -> Branding:
-    # logo_path None: il fallback offline e' per-tema (LOGO_LIGHT_PATH/LOGO_DARK_PATH
-    # in config.py), scelto dalla GUI che conosce il tema corrente. Questo modulo
+    # logo_path None: il fallback offline e' il logo cotto nell'app
+    # (APP_LOGO_PATH in config.py), mostrato dalla GUI. Questo modulo
     # e' puro e non deve decidere il tema.
     return Branding(
         name=DEFAULT_APP_NAME,
@@ -93,8 +93,8 @@ def merge_manifest(raw: dict, logo_cache_file: str | None = None) -> Branding:
     mancanti o di tipo inatteso ricadono sul default; chiavi sconosciute
     sono ignorate. `logo_cache_file` e' il nome del file scaricato in
     cache (es. "branding_logo.gif") associato a QUESTO manifest; se assente
-    o il file non esiste piu' `logo_path` resta None (la GUI sceglie il
-    fallback offline per-tema, vedi LOGO_LIGHT_PATH/LOGO_DARK_PATH)."""
+    o il file non esiste piu' `logo_path` resta None (la GUI mostra il
+    fallback offline, vedi APP_LOGO_PATH)."""
     base = defaults()
 
     common = raw.get("common") if isinstance(raw, dict) else None
@@ -123,7 +123,7 @@ def merge_manifest(raw: dict, logo_cache_file: str | None = None) -> Branding:
 
     logo_path = base.logo_path
     if logo_cache_file:
-        candidate = _PROJECT_ROOT / logo_cache_file
+        candidate = DATA_DIR / logo_cache_file
         if candidate.exists():
             logo_path = str(candidate)
 

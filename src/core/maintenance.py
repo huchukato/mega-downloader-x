@@ -40,6 +40,7 @@ from typing import Iterable, Sequence
 
 from src.core import logging_setup
 from src.core.config import (
+    DATA_DIR,
     DOWNLOAD_HISTORY_LOG,
     EVENTS_LOG,
     FAILED_LINKS_LOG,
@@ -52,7 +53,9 @@ from src.core.config import (
 
 log = logging.getLogger(__name__)
 
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# Nome storico del globae dei dati scrivibili: i test lo reindirizzano con
+# monkeypatch. In frozen vale DATA_DIR (cartella utente), in dev la root.
+_PROJECT_ROOT = DATA_DIR
 
 # Chiavi delle voci di manutenzione. Sono identificatori stabili: entrano nelle
 # preferenze di nessuno, ma la GUI ci costruisce sopra le proprie chiavi i18n

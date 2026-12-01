@@ -1,0 +1,65 @@
+name: Release
+
+# Build standalone multi-piattaforma con PyInstaller (mega_downloader.spec).
+# Si attiva su tag `v*` (pubblica una GitHub Release con gli artifact) oppure
+# manualmente da Actions > Release > Run workflow (solo carica artifacts).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: MegaDownloaderX-windows-x64.zip
+          - os: macos-latest
+            artifact: MegaDownloaderX-macos-arm64.zip
+          - os: ubuntu-latest
+            artifact: MegaDownloaderX-linux-x64.tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build with PyInstaller
+        run: python -m PyInstaller mega_downloader.spec --noconfirm --clean
+
+      - name: Package artifact
+        shell: bash
+        run: |
+          mkdir -p artifact
+          if [ "${{ matrix.os }}" = "macos-latest" ]; then
+            cp -R "dist/MegaDownloaderX.app" artifact/
+            cd artifact && zip -qr "../${{ matrix.artifact }}" MegaDownloaderX.app && cd ..
+          elif [ "${{ matrix.os }}" = "windows-latest" ]; then
+            cd dist && zip -qr "../${{ matrix.artifact }}" MegaDownloaderX && cd ..
+          else
+            cd dist && tar -czf "../${{ matrix.artifact }}" MegaDownloaderX && cd ..
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.artifact }}
+          generate_release_notes: true

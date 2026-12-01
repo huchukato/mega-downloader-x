@@ -25,11 +25,11 @@ PALETTE_LIGHT: dict[str, str] = {
     "accent_warn": "#b45309",
     "accent_fail": "#dc2626",
     "accent_active": "#7c3aed",
-    "primary": "#2563eb",
-    "primary_hover": "#1d4ed8",
-    "primary_pressed": "#1e40af",
-    "primary_disabled_bg": "#c7d2fe",
-    "primary_disabled_fg": "#eef2ff",
+    "primary": "#cf0f16",
+    "primary_hover": "#a80d13",
+    "primary_pressed": "#8f0a10",
+    "primary_disabled_bg": "#f2c4c6",
+    "primary_disabled_fg": "#fbe9ea",
     "danger": "#dc2626",
     "danger_hover_bg": "#fee2e2",
     "danger_hover": "#fecaca",
@@ -43,7 +43,7 @@ PALETTE_LIGHT: dict[str, str] = {
     "status_bg_abandoned": "#fecaca",
     "card_bg": "#ffffff",
     "card_border": "#e5e7eb",
-    "selection_bg": "#dbe4ff",
+    "selection_bg": "#f9d9da",
 }
 
 PALETTE_DARK: dict[str, str] = {
@@ -59,11 +59,11 @@ PALETTE_DARK: dict[str, str] = {
     "accent_warn": "#fbbf24",
     "accent_fail": "#f87171",
     "accent_active": "#a78bfa",
-    "primary": "#3b82f6",
-    "primary_hover": "#2563eb",
-    "primary_pressed": "#1d4ed8",
-    "primary_disabled_bg": "#1e3366",
-    "primary_disabled_fg": "#6080aa",
+    "primary": "#cf0f16",
+    "primary_hover": "#a80d13",
+    "primary_pressed": "#8f0a10",
+    "primary_disabled_bg": "#4d1818",
+    "primary_disabled_fg": "#8a8f98",
     "danger": "#f87171",
     "danger_hover_bg": "#4d1818",
     "danger_hover": "#4d1818",
@@ -77,7 +77,7 @@ PALETTE_DARK: dict[str, str] = {
     "status_bg_abandoned": "#4d1818",
     "card_bg": "#161b27",
     "card_border": "#2a3045",
-    "selection_bg": "#253060",
+    "selection_bg": "#4d1818",
 }
 
 # Palette corrente: aggiornata da apply_theme() in-place cosi' i riferimenti

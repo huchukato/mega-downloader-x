@@ -650,7 +650,7 @@ def render_html(
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>Report diagnostico — Mega Downloader Proxy Rotator</title>
+<title>Report diagnostico — Mega Downloader X</title>
 <style>{_CSS}</style>
 </head>
 <body>
@@ -674,7 +674,7 @@ def render_html(
 <h2>Crash nativi (crash.log)</h2>
 {crashes_html}
 
-<footer>Mega Downloader Proxy Rotator (MDPR) — report diagnostico generato localmente, non contiene dati di rete.</footer>
+<footer>Mega Downloader X (MDX) — report diagnostico generato localmente, non contiene dati di rete.</footer>
 <script src="{_CHARTJS_CDN}" onerror="document.getElementById('fallbackMem') && document.getElementById('fallbackMem').classList.add('shown')"></script>
 {script}
 </body>

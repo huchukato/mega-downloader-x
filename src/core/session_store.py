@@ -12,16 +12,14 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from src.core.config import SESSION_STATE_PATH
+from src.core.config import DATA_DIR, SESSION_STATE_PATH
 
 log = logging.getLogger(__name__)
-
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _SCHEMA = 1
 
 
 def _path() -> Path:
-    return _PROJECT_ROOT / SESSION_STATE_PATH
+    return DATA_DIR / SESSION_STATE_PATH
 
 
 def save(urls: list[str]) -> bool:

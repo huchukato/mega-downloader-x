@@ -17,6 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 from src.core.config import (
+    DATA_DIR,
     PROXY_CACHE_PATH,
     PROXY_CACHE_SCHEMA_VERSION,
     PROXY_CACHE_TTL_S,
@@ -24,7 +25,9 @@ from src.core.config import (
 
 log = logging.getLogger(__name__)
 
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# Nome storico del globale dei dati scrivibili: i test lo reindirizzano con
+# monkeypatch. In frozen vale DATA_DIR (cartella utente), in dev la root.
+_PROJECT_ROOT = DATA_DIR
 
 
 def cache_path() -> Path:

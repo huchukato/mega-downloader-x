@@ -1,26 +1,28 @@
 # Costanti globali dell'applicazione.
+import os
+import sys
 from pathlib import Path
 
-APP_VERSION = "2.3.0"
+APP_VERSION = "1.0.0"
 APP_LICENSE = "MIT"
 
 # Repository GitHub usato dal controllo aggiornamenti (scheda Info).
-GITHUB_OWNER = "SuperPHaze"
-GITHUB_REPO = "mega-downloader-proxy-rotator"
+GITHUB_OWNER = "huchukato"
+GITHUB_REPO = "mega-downloader-x"
 
 # Identita' (branding) sovrascrivibile da manifest remoto: nome, acronimo,
 # autore, nick, link, logo. TOOL_ID identifica la sezione di questo tool nel
 # manifest multi-tool. BRANDING_MANIFEST_URL vuoto = branding remoto
 # disattivato, si usano solo i default sotto (vedi core/branding.py per la
 # risoluzione a 3 livelli: default -> cache locale -> override remoto).
-TOOL_ID = "mdpr"
-BRANDING_MANIFEST_URL = "https://raw.githubusercontent.com/SuperPHaze/branding/main/manifest.json"
+TOOL_ID = "mdx"
+BRANDING_MANIFEST_URL = ""
 
-DEFAULT_APP_NAME = "Mega Downloader Proxy Rotator"
-DEFAULT_APP_ACRONYM = "MDPR"
-DEFAULT_AUTHOR = "Alese (SuperPietro) Haze"
-DEFAULT_NICK = "SuperPHaze"
-DEFAULT_LINKS = {"github": "https://github.com/SuperPHaze"}
+DEFAULT_APP_NAME = "Mega Downloader X"
+DEFAULT_APP_ACRONYM = "MDX"
+DEFAULT_AUTHOR = "huchukato"
+DEFAULT_NICK = "huchukato"
+DEFAULT_LINKS = {"github": "https://github.com/huchukato"}
 
 # Numero di cicli di download eseguiti per ogni link Mega.
 # Originariamente 3 per il test di rotazione IP (riscaricare lo stesso file N
@@ -47,10 +49,30 @@ IP_CHECK_URL = "https://api.ipify.org"
 # processo: cosi' i file finiscono sempre nella stessa cartella anche se l'app
 # viene lanciata da una directory diversa.
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _default_data_dir() -> Path:
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return base / "MegaDownloaderX"
+
+
+# Eseguibile PyInstaller (`sys.frozen`): il bundle e' in sola lettura, quindi le
+# risorse (assets) si leggono da li' mentre TUTTI i dati scrivibili (downloads,
+# logs, cache, preferenze, stato sessione) vanno nella cartella utente del OS.
+# In sviluppo RESOURCE_DIR == DATA_DIR == root del progetto: nessun cambiamento.
+_IS_FROZEN = getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS")
+RESOURCE_DIR = Path(sys._MEIPASS) if _IS_FROZEN else _PROJECT_ROOT
+DATA_DIR = _default_data_dir() if _IS_FROZEN else _PROJECT_ROOT
+
 # Cartella di default per i download. È anche il fallback quando l'utente non ha
 # scelto una cartella personalizzata dalla GUI (preferenza `download_dir`, che
 # l'orchestrator propaga ai worker): vedi gui/preferences.py e downloader/worker.py.
-OUTPUT_DIR = _PROJECT_ROOT / "downloads"
+OUTPUT_DIR = DATA_DIR / "downloads"
 
 # Margine di sicurezza (byte) da lasciare libero sul disco: prima di iniziare un
 # download verifichiamo che ci sia spazio per l'intero file PIÙ questo margine,
@@ -62,15 +84,14 @@ MIN_FREE_DISK_MARGIN_BYTES = 100 * 1024 * 1024  # 100 MB
 # multi-dimensione (Windows, contiene 16/24/32/48/64/128/256); fallback al
 # .png se l'.ico non e' presente o non si carica. Percorsi relativi alla
 # root del progetto, mai assoluti della macchina.
-ASSETS_DIR = _PROJECT_ROOT / "assets"
+ASSETS_DIR = RESOURCE_DIR / "assets"
 APP_ICON_ICO_PATH = ASSETS_DIR / "icon.ico"
 APP_ICON_PNG_PATH = ASSETS_DIR / "icon.png"
 APP_ICON_PATH = APP_ICON_ICO_PATH if APP_ICON_ICO_PATH.exists() else APP_ICON_PNG_PATH
 
-# Logo cotto nell'app per la scheda Info, scelto in base al tema (vedi
-# preferences.load_dark_theme()) quando non c'e' un logo remoto in cache.
-LOGO_LIGHT_PATH = ASSETS_DIR / "logo-light.gif"
-LOGO_DARK_PATH = ASSETS_DIR / "logo-dark.gif"
+# Logo cotto nell'app per la scheda Info, usato quando non c'e' un logo
+# remoto in cache.
+APP_LOGO_PATH = ASSETS_DIR / "logo.png"
 
 # User-Agent usato per le richieste HTTP (scraping liste proxy e validazione).
 USER_AGENT = (
@@ -252,7 +273,7 @@ MAX_FILE_DURATION_MINUTES = 60
 MAX_ATTEMPTS_PER_FILE = 15
 
 # Cartella unica per log diagnostici/operativi e report generati.
-LOGS_DIR = _PROJECT_ROOT / "logs"
+LOGS_DIR = DATA_DIR / "logs"
 REPORTS_DIR = LOGS_DIR / "reports"
 
 # Log strutturato universale (JSON Lines, un record per riga, livello DEBUG:

@@ -9,12 +9,12 @@ import logging
 from pathlib import Path
 
 from src.core.config import (
+    DATA_DIR,
     PARALLEL_CONNECTIONS_PER_FILE,
     PARALLEL_SEGMENT_ATTEMPT_MAX_DURATION_S,
 )
 
-_PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_PREFS_PATH = _PROJECT_ROOT / "preferences.json"
+_PREFS_PATH = DATA_DIR / "preferences.json"
 
 log = logging.getLogger(__name__)
 

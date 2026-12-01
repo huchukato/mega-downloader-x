@@ -35,7 +35,7 @@ from src.gui.preferences import (
     save_speed_selection_min_kbps,
 )
 
-_FEEDBACK_URL = "https://github.com/SuperPHaze/mega-downloader-proxy-rotator/issues"
+_FEEDBACK_URL = "https://github.com/huchukato/mega-downloader-x/issues"
 
 
 class ExperimentalFeaturesDialog(QDialog):

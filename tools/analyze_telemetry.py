@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Analizzatore telemetria MDPR (Fase 3) — strumento offline, di sola lettura.
+"""Analizzatore telemetria MDX (Fase 3) — strumento offline, di sola lettura.
 
 Trasforma la "scatola nera" prodotta dalla Fase 1
 (`logs/telemetry/<session_id>/` con `manifest.json`, `events.jsonl`,
@@ -869,7 +869,7 @@ def render_html(R: dict, generated_at: str, sm: list[dict]) -> str:
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>Analisi telemetria — Mega Downloader Proxy Rotator</title>
+<title>Analisi telemetria — Mega Downloader X</title>
 <style>{_CSS}</style>
 </head>
 <body>
@@ -925,7 +925,7 @@ def render_html(R: dict, generated_at: str, sm: list[dict]) -> str:
 <h2>Per file (wall-clock e stragglers)</h2>
 {_table(["Sessione", "File", "MB", "Wall s", "Eff MB/s", "Idle %", "Stragglers", "Coda %wall", "Fonti coda"], file_rows)}
 
-<footer>MDPR — analisi telemetria generata localmente, sola lettura.</footer>
+<footer>MDX — analisi telemetria generata localmente, sola lettura.</footer>
 </body>
 </html>
 """
@@ -938,7 +938,7 @@ def render_md(R: dict) -> str:
     dec = R["decomposition"]
     par = R["parallelism"]
     lines = [
-        f"# Analisi telemetria MDPR",
+        f"# Analisi telemetria MDX",
         "",
         f"- Sessioni: {', '.join(str(s) for s in R['session_ids'])}",
         f"- Versione app: {R.get('app_version')}",

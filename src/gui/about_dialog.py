@@ -19,12 +19,11 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.branding import Branding, resolve as resolve_branding
-from src.core.config import APP_LICENSE, APP_VERSION, LOGO_DARK_PATH, LOGO_LIGHT_PATH
+from src.core.config import APP_LICENSE, APP_LOGO_PATH, APP_VERSION
 from src.gui.branding_fetch import BrandingFetchWorker, branding_enabled
 from src.gui.i18n import t
 from src.gui.preferences import (
     load_check_updates_on_startup,
-    load_dark_theme,
     save_check_updates_on_startup,
 )
 from src.gui.update_check import (
@@ -122,12 +121,11 @@ class AboutDialog(QDialog):
     @staticmethod
     def _resolve_logo_path(b: Branding) -> str | None:
         """Logo remoto in cache se presente, altrimenti fallback offline
-        cotto nell'app scelto in base al tema corrente (la finestra Info e'
-        modale: il tema non puo' cambiare mentre e' aperta)."""
+        cotto nell'app (la finestra Info e' modale: il tema non puo'
+        cambiare mentre e' aperta)."""
         if b.logo_path:
             return b.logo_path
-        fallback = LOGO_DARK_PATH if load_dark_theme() else LOGO_LIGHT_PATH
-        return str(fallback) if fallback.exists() else None
+        return str(APP_LOGO_PATH) if APP_LOGO_PATH.exists() else None
 
     def _set_logo(self, logo_path: str | None) -> None:
         """Mostra il logo: QMovie se animato (GIF multi-frame), altrimenti

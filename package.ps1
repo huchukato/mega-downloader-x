@@ -2,7 +2,7 @@
 # Uso:
 #   powershell -ExecutionPolicy Bypass -File package.ps1
 #
-# Produce: dist\MegaProxyRotator-X.Y.Z.zip
+# Produce: dist\MegaDownloaderX-X.Y.Z.zip
 
 param([ValidateSet("EN","IT")][string]$Lang = "EN")
 
@@ -46,7 +46,7 @@ Write-OK (L "Version: $version" "Versione: $version")
 
 # ── 2. Prepara cartelle ────────────────────────────────────────────────
 
-$folderName = "MegaProxyRotator-$version"
+$folderName = "MegaDownloaderX-$version"
 $distDir    = Join-Path $PSScriptRoot "dist"
 $stageDir   = Join-Path $distDir $folderName
 $zipPath    = Join-Path $distDir "$folderName.zip"

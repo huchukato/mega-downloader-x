@@ -390,7 +390,7 @@ STRINGS: dict[str, str | dict[str, str]] = {
     "stats_panel.status_running": "in corso",
     "stats_panel.status_queued": "in coda",
     # Riepilogo copiato negli appunti: lo legge l'utente, quindi si traduce.
-    "stats_panel.copy_header": "=== Sessione MDPR ===",
+    "stats_panel.copy_header": "=== Sessione MDX ===",
     "stats_panel.copy_time": "Tempo:    {time}  ({status})",
     "stats_panel.copy_volume": "Volume:   {value}",
     "stats_panel.copy_speed_header": "Velocita':",

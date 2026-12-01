@@ -365,7 +365,7 @@ STRINGS: dict[str, str | dict[str, str]] = {
     "stats_panel.status_abandoned": "abandoned",
     "stats_panel.status_running": "running",
     "stats_panel.status_queued": "queued",
-    "stats_panel.copy_header": "=== MDPR session ===",
+    "stats_panel.copy_header": "=== MDX session ===",
     "stats_panel.copy_time": "Time:     {time}  ({status})",
     "stats_panel.copy_volume": "Volume:   {value}",
     "stats_panel.copy_speed_header": "Speed:",
